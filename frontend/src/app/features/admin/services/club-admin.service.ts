@@ -386,7 +386,11 @@ export interface ClubOccupancyReport {
 export interface RevenueDailyReport {
   date: string;
   booking_count: number;
+  paid_booking_count?: number;
+  pending_booking_count?: number;
   total_revenue_cents: number;
+  paid_revenue_cents?: number;
+  pending_revenue_cents?: number;
   average_ticket_cents: number;
 }
 
@@ -394,7 +398,11 @@ export interface RevenueCourtReport {
   court_id: string;
   court_name: string;
   booking_count: number;
+  paid_booking_count?: number;
+  pending_booking_count?: number;
   total_revenue_cents: number;
+  paid_revenue_cents?: number;
+  pending_revenue_cents?: number;
 }
 
 export interface ClubRevenueReport {
@@ -403,6 +411,10 @@ export interface ClubRevenueReport {
   end_date: string;
   currency: string;
   total_revenue_cents: number;
+  paid_revenue_cents?: number;
+  pending_revenue_cents?: number;
+  paid_bookings_count?: number;
+  pending_bookings_count?: number;
   total_bookings: number;
   average_ticket_cents: number;
   daily: RevenueDailyReport[];

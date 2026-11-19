@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   Input,
+  OnChanges,
   OnInit,
+  SimpleChanges,
   inject,
   signal
 } from '@angular/core';
@@ -159,29 +161,36 @@ export type StatsFilterPreset = 'today' | 'yesterday' | 'week' | 'month' | 'cust
 
       <!-- KPI Monoliths (2x2 on mobile, 4 columns on desktop) -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <!-- 1. Recaudación Canchas -->
+        <!-- 1. Recaudación Canchas (Efectivo Pagado) -->
         <div class="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-[#0056FB]/30 transition-all flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-1 sm:mb-2">
-              <span class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-mono tracking-wider">
-                Canchas
+              <span class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-mono tracking-wider font-semibold">
+                Canchas (Pagadas)
               </span>
               <span class="text-xs sm:text-sm">⚽</span>
             </div>
-            <div class="text-lg sm:text-2xl font-serif italic text-slate-900 tracking-tight leading-snug">
-              {{ formatCents(effectiveRevenueCents()) }}
+            <div class="text-lg sm:text-2xl font-serif italic text-emerald-600 tracking-tight leading-snug">
+              {{ formatCents(effectivePaidRevenueCents()) }}
             </div>
           </div>
-          <span class="text-[10px] sm:text-[11px] text-slate-500 font-mono mt-2 block">
-            {{ effectiveBookingsCount() }} turnos reservados
-          </span>
+          <div class="space-y-0.5 mt-2">
+            <span class="text-[10px] sm:text-[11px] text-slate-600 font-mono block">
+              {{ effectivePaidBookingsCount() }} turnos pagados
+            </span>
+            @if (effectivePendingRevenueCents() > 0) {
+              <span class="text-[10px] sm:text-[11px] text-amber-600 font-mono block font-medium">
+                ⏳ Pendiente: {{ formatCents(effectivePendingRevenueCents()) }} ({{ effectivePendingBookingsCount() }})
+              </span>
+            }
+          </div>
         </div>
 
         <!-- 2. Ventas Tienda -->
         <div class="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-500/30 transition-all flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-1 sm:mb-2">
-              <span class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-mono tracking-wider">
+              <span class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-mono tracking-wider font-semibold">
                 Tienda / Café
               </span>
               <span class="text-xs sm:text-sm">🏪</span>
@@ -195,24 +204,31 @@ export type StatsFilterPreset = 'today' | 'yesterday' | 'week' | 'month' | 'cust
           </span>
         </div>
 
-        <!-- 3. Consolidado Total (Hero Card) -->
+        <!-- 3. Consolidado Total Efectivo (Hero Card) -->
         <div class="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-blue-50/90 to-indigo-50/50 border border-blue-200/90 shadow-xs flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-1 sm:mb-2">
               <span class="text-[9px] sm:text-[10px] text-[#0056FB] uppercase font-mono tracking-wider font-bold">
-                Consolidado
+                Total Pagado
               </span>
               <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-blue-100/70 text-blue-800 font-semibold">
-                Total
+                Efectivo Real
               </span>
             </div>
             <div class="text-lg sm:text-2xl font-serif italic text-[#0056FB] tracking-tight leading-snug">
-              {{ formatCents(consolidatedTotalCents()) }}
+              {{ formatCents(consolidatedPaidTotalCents()) }}
             </div>
           </div>
-          <span class="text-[10px] sm:text-[11px] text-slate-600 font-mono mt-2 block">
-            Canchas + Tienda
-          </span>
+          <div class="space-y-0.5 mt-2">
+            <span class="text-[10px] sm:text-[11px] text-slate-600 font-mono block">
+              Canchas pagadas + Tienda
+            </span>
+            @if (effectivePendingRevenueCents() > 0) {
+              <span class="text-[10px] text-slate-400 font-mono block">
+                Total con pendientes: {{ formatCents(consolidatedTotalCents()) }}
+              </span>
+            }
+          </div>
         </div>
 
         <!-- 4. Tasa Ocupación -->
@@ -229,7 +245,7 @@ export type StatsFilterPreset = 'today' | 'yesterday' | 'week' | 'month' | 'cust
             </div>
           </div>
           <span class="text-[10px] sm:text-[11px] text-slate-500 font-mono mt-2 block">
-            {{ courts.length }} pistas en producción
+            {{ effectiveBookingsCount() }} turnos ({{ courts.length }} canchas)
           </span>
         </div>
       </div>
@@ -404,15 +420,15 @@ export type StatsFilterPreset = 'today' | 'yesterday' | 'week' | 'month' | 'cust
                 </div>
               </div>
 
-              <!-- Court Metrics (Progress bar + Revenue) -->
-              <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              <!-- Court Metrics (Progress bar + Paid vs Pending Revenue) -->
+              <div class="flex items-center justify-between sm:justify-end gap-3 sm:gap-5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                 <!-- Occupancy Rate -->
                 <div class="text-left sm:text-right">
                   <span class="text-[9px] sm:text-[10px] font-mono uppercase text-slate-400 block mb-0.5">
                     Ocupación
                   </span>
                   <div class="flex items-center gap-1.5">
-                    <div class="w-14 sm:w-20 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="w-12 sm:w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden">
                       <div
                         class="h-full bg-blue-600 rounded-full transition-all duration-500"
                         [style.width.%]="court.occupancy_percentage"
@@ -424,16 +440,28 @@ export type StatsFilterPreset = 'today' | 'yesterday' | 'week' | 'month' | 'cust
                   </div>
                 </div>
 
-                <!-- Court Revenue -->
-                <div class="text-right min-w-[90px] sm:min-w-[110px]">
-                  <span class="text-[9px] sm:text-[10px] font-mono uppercase text-slate-400 block mb-0.5">
-                    Recaudación
-                  </span>
-                  <span class="text-xs sm:text-sm font-mono font-bold text-slate-900 block leading-tight">
-                    {{ formatCents(court.revenue_cents) }}
-                  </span>
-                  <span class="text-[10px] font-mono text-slate-400 block">
-                    {{ court.booking_count }} turnos
+                <!-- Court Revenue Breakdown (Pagado vs Pendiente) -->
+                <div class="text-right min-w-[110px] sm:min-w-[130px] space-y-0.5">
+                  <div class="flex items-center justify-end gap-1.5">
+                    <span class="text-[9px] font-mono uppercase text-emerald-700 bg-emerald-50 px-1 rounded font-semibold border border-emerald-200">
+                      Pagado
+                    </span>
+                    <span class="text-xs sm:text-sm font-mono font-bold text-emerald-700">
+                      {{ formatCents(court.paid_revenue_cents) }}
+                    </span>
+                  </div>
+                  @if (court.pending_revenue_cents > 0) {
+                    <div class="flex items-center justify-end gap-1.5">
+                      <span class="text-[9px] font-mono uppercase text-amber-700 bg-amber-50 px-1 rounded font-medium border border-amber-200">
+                        Pendiente
+                      </span>
+                      <span class="text-[11px] font-mono font-medium text-amber-700">
+                        {{ formatCents(court.pending_revenue_cents) }}
+                      </span>
+                    </div>
+                  }
+                  <span class="text-[9px] sm:text-[10px] font-mono text-slate-400 block">
+                    {{ court.paid_booking_count }} pagadas / {{ court.booking_count }} total
                   </span>
                 </div>
               </div>
@@ -444,7 +472,7 @@ export type StatsFilterPreset = 'today' | 'yesterday' | 'week' | 'month' | 'cust
     </div>
   `
 })
-export class ClubStatsViewComponent implements OnInit {
+export class ClubStatsViewComponent implements OnInit, OnChanges {
   private readonly adminService = inject(ClubAdminService);
 
   @Input() clubId: string | null = null;
@@ -480,6 +508,13 @@ export class ClubStatsViewComponent implements OnInit {
     if (this.clubId) {
       this.loadStoreSales();
       this.setPreset('today');
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['clubId'] && this.clubId && !changes['clubId'].firstChange) {
+      this.loadStoreSales();
+      this.loadReports();
     }
   }
 
@@ -582,6 +617,25 @@ export class ClubStatsViewComponent implements OnInit {
     return 0;
   }
 
+  effectivePaidRevenueCents(): number {
+    const rep = this.revenueReport();
+    if (rep) {
+      return rep.paid_revenue_cents ?? rep.total_revenue_cents;
+    }
+    if (this.selectedPreset() === 'today') {
+      return this.totalRevenueCents;
+    }
+    return 0;
+  }
+
+  effectivePendingRevenueCents(): number {
+    const rep = this.revenueReport();
+    if (rep) {
+      return rep.pending_revenue_cents ?? 0;
+    }
+    return 0;
+  }
+
   effectiveBookingsCount(): number {
     const rep = this.revenueReport();
     if (rep) {
@@ -591,6 +645,29 @@ export class ClubStatsViewComponent implements OnInit {
       return this.totalBookings;
     }
     return 0;
+  }
+
+  effectivePaidBookingsCount(): number {
+    const rep = this.revenueReport();
+    if (rep) {
+      return rep.paid_bookings_count ?? rep.total_bookings;
+    }
+    if (this.selectedPreset() === 'today') {
+      return this.totalBookings;
+    }
+    return 0;
+  }
+
+  effectivePendingBookingsCount(): number {
+    const rep = this.revenueReport();
+    if (rep) {
+      return rep.pending_bookings_count ?? 0;
+    }
+    return 0;
+  }
+
+  consolidatedPaidTotalCents(): number {
+    return this.effectivePaidRevenueCents() + this.storeRevenueCents();
   }
 
   consolidatedTotalCents(): number {
@@ -622,7 +699,11 @@ export class ClubStatsViewComponent implements OnInit {
         surface: court.surface,
         is_active: court.is_active,
         booking_count: rev ? rev.booking_count : 0,
+        paid_booking_count: rev ? (rev.paid_booking_count ?? rev.booking_count) : 0,
+        pending_booking_count: rev ? (rev.pending_booking_count ?? 0) : 0,
         revenue_cents: rev ? rev.total_revenue_cents : 0,
+        paid_revenue_cents: rev ? (rev.paid_revenue_cents ?? rev.total_revenue_cents) : 0,
+        pending_revenue_cents: rev ? (rev.pending_revenue_cents ?? 0) : 0,
         occupancy_percentage: occ ? Math.round(occ.occupancy_percentage) : 0
       };
     });

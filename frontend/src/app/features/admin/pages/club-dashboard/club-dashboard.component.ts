@@ -1129,6 +1129,18 @@ export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'st
                   </div>
                 </div>
 
+                <div>
+                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1">Estado del Pago</label>
+                  <select
+                    [(ngModel)]="editBookingPaymentStatus"
+                    name="editPaymentStatus"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-sans focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
+                  >
+                    <option value="paid">✓ Pagado (Recaudado)</option>
+                    <option value="pending">⏳ Pendiente de Pago</option>
+                  </select>
+                </div>
+
                 <div class="flex items-center gap-2 pt-2">
                   <button
                     type="button"
@@ -1178,6 +1190,29 @@ export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'st
                 <div class="flex justify-between py-1.5 border-b border-slate-100">
                   <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Valor</span>
                   <span class="font-serif italic text-slate-900 text-base font-semibold">{{ formatCents(selectedBooking()?.price_cents) }}</span>
+                </div>
+                <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
+                  <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Estado del Pago</span>
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold uppercase border"
+                      [ngClass]="selectedBooking()?.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
+                    >
+                      {{ selectedBooking()?.payment_status === 'paid' ? '✓ Pagado' : '⏳ Pendiente' }}
+                    </span>
+                    <button
+                      type="button"
+                      (click)="togglePaymentStatus(selectedBooking())"
+                      [disabled]="isUpdatingPaymentStatus()"
+                      class="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-semibold transition-all active:scale-95 border cursor-pointer"
+                      [ngClass]="selectedBooking()?.payment_status === 'paid'
+                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
+                        : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'"
+                      [title]="selectedBooking()?.payment_status === 'paid' ? 'Cambiar a Pendiente' : 'Marcar como Pagado'"
+                    >
+                      {{ isUpdatingPaymentStatus() ? '...' : (selectedBooking()?.payment_status === 'paid' ? 'Cambiar a Pendiente' : '✓ Marcar Pagado') }}
+                    </button>
+                  </div>
                 </div>
                 <div class="flex justify-between py-1.5 border-b border-slate-100">
                   <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Estado</span>
@@ -1793,6 +1828,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
   readonly confirmingCancelBooking = signal<boolean>(false);
   readonly confirmingDeleteBooking = signal<boolean>(false);
   readonly isUpdatingBookingStatus = signal<boolean>(false);
+  readonly isUpdatingPaymentStatus = signal<boolean>(false);
   readonly isDeletingBooking = signal<boolean>(false);
   readonly isEditingBooking = signal<boolean>(false);
   readonly isSavingBookingEdits = signal<boolean>(false);
@@ -1801,6 +1837,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
   editBookingCustomerPhone = '';
   editBookingCustomerEmail = '';
   editBookingPricePesos = 0;
+  editBookingPaymentStatus: 'paid' | 'pending' = 'pending';
 
   // Notification Center Service (Facebook-style)
   private readonly notifService = inject(ClubNotificationService);
@@ -1894,7 +1931,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     return '🏢 Administrador de Club';
   });
 
-  readonly clubId = computed(() => this.clubInfo()?.club_id || '');
+  readonly clubId = computed(() => this.getActiveClubId() || this.clubInfo()?.club_id || '');
   readonly clubSlug = computed(() => this.clubInfo()?.slug || 'club-alpha');
   readonly clubName = computed(() => this.clubInfo()?.club_name || 'Club Deportivo');
   readonly isPublished = computed(() => this.clubInfo()?.is_published ?? true);
@@ -1915,13 +1952,36 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     });
   });
 
+  readonly todayBookings = computed(() => {
+    const cur = this.currentDate();
+    if (!cur) return [];
+    const dayStart = new Date(`${cur}T00:00:00-05:00`).getTime();
+    const dayEnd = new Date(`${cur}T23:59:59-05:00`).getTime();
+    return this.bookings().filter((b) => {
+      const bStart = new Date(b.period_start).getTime();
+      const bEnd = new Date(b.period_end).getTime();
+      return dayStart < bEnd && dayEnd > bStart && (b.status === 'confirmed' || b.status === 'completed');
+    });
+  });
+
   readonly activeBookingsCount = computed(() => {
-    return this.bookings().filter((b) => b.status === 'confirmed' || b.status === 'completed').length;
+    return this.todayBookings().length;
   });
 
   readonly totalRevenueCents = computed(() => {
-    return this.bookings()
-      .filter((b) => b.status === 'confirmed' || b.status === 'completed')
+    return this.todayBookings()
+      .reduce((acc, b) => acc + (b.price_cents || 0), 0);
+  });
+
+  readonly totalPaidRevenueCents = computed(() => {
+    return this.todayBookings()
+      .filter((b) => b.payment_status === 'paid')
+      .reduce((acc, b) => acc + (b.price_cents || 0), 0);
+  });
+
+  readonly totalPendingRevenueCents = computed(() => {
+    return this.todayBookings()
+      .filter((b) => b.payment_status !== 'paid')
       .reduce((acc, b) => acc + (b.price_cents || 0), 0);
   });
 
@@ -2322,6 +2382,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     this.editBookingCustomerPhone = b.customer_phone || '';
     this.editBookingCustomerEmail = b.customer_email || '';
     this.editBookingPricePesos = Math.round((b.price_cents || 0) / 100);
+    this.editBookingPaymentStatus = b.payment_status === 'paid' ? 'paid' : 'pending';
     this.isEditingBooking.set(true);
   }
 
@@ -2349,7 +2410,8 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
         customer_name: this.editBookingCustomerName.trim(),
         customer_phone: this.editBookingCustomerPhone.trim(),
         customer_email: this.editBookingCustomerEmail.trim() || undefined,
-        price_cents: priceCents
+        price_cents: priceCents,
+        payment_status: this.editBookingPaymentStatus
       })
       .subscribe({
         next: (updated) => {
@@ -2361,6 +2423,30 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSavingBookingEdits.set(false);
+          this.errorMessage.set(this.extractErrorMessage(err));
+        }
+      });
+  }
+
+  togglePaymentStatus(b: AdminBooking | null): void {
+    const clubId = this.getActiveClubId();
+    if (!b || !clubId) return;
+
+    const newPaymentStatus = b.payment_status === 'paid' ? 'pending' : 'paid';
+    this.isUpdatingPaymentStatus.set(true);
+    this.errorMessage.set(null);
+
+    this.adminService
+      .updateBooking(clubId, b.id, { payment_status: newPaymentStatus })
+      .subscribe({
+        next: (updated) => {
+          this.isUpdatingPaymentStatus.set(false);
+          this.selectedBooking.set(updated);
+          this.feedbackMessage.set(`Pago actualizado a '${newPaymentStatus === 'paid' ? 'PAGADO' : 'PENDIENTE'}'.`);
+          this.loadBookings(clubId);
+        },
+        error: (err) => {
+          this.isUpdatingPaymentStatus.set(false);
           this.errorMessage.set(this.extractErrorMessage(err));
         }
       });

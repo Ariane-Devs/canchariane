@@ -1278,7 +1278,7 @@ async def get_club_occupancy_report(
     if not club:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Club no encontrado")
 
-    local_tz = ZoneInfo(club.timezone)
+    local_tz = ZoneInfo(club.timezone or "America/Bogota")
     courts = (
         await db.scalars(
             select(CourtModel).where(CourtModel.club_id == club_id, CourtModel.deleted_at.is_(None))
@@ -1443,7 +1443,7 @@ async def get_club_revenue_report(
     if not club:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Club no encontrado")
 
-    local_tz = ZoneInfo(club.timezone)
+    local_tz = ZoneInfo(club.timezone or "America/Bogota")
     courts = (
         await db.scalars(
             select(CourtModel).where(CourtModel.club_id == club_id, CourtModel.deleted_at.is_(None))
@@ -1461,35 +1461,81 @@ async def get_club_revenue_report(
             select(BookingModel).where(
                 BookingModel.club_id == club_id,
                 BookingModel.status.in_(["confirmed", "completed"]),
-                func.tstzrange(range_start_utc, range_end_utc, "[]").op("&&")(BookingModel.period),
+                func.lower(BookingModel.period) >= range_start_utc,
+                func.lower(BookingModel.period) <= range_end_utc,
             )
         )
     ).all()
 
     total_rev = 0
+    paid_rev = 0
+    pending_rev = 0
+    paid_count = 0
+    pending_count = 0
     total_count = len(bookings)
     daily_map: dict[date, dict[str, int]] = {}
-    court_rev_map: dict[UUID, dict[str, int]] = {c.id: {"count": 0, "rev": 0} for c in courts}
+    court_rev_map: dict[UUID, dict[str, int]] = {
+        c.id: {
+            "count": 0,
+            "paid_count": 0,
+            "pending_count": 0,
+            "rev": 0,
+            "paid_rev": 0,
+            "pending_rev": 0,
+        }
+        for c in courts
+    }
 
     for b in bookings:
         b_date = b.period.lower.astimezone(local_tz).date()
         price = b.price_cents
+        is_paid = (b.payment_status == "paid")
+
         total_rev += price
+        if is_paid:
+            paid_rev += price
+            paid_count += 1
+        else:
+            pending_rev += price
+            pending_count += 1
 
         if b_date not in daily_map:
-            daily_map[b_date] = {"count": 0, "rev": 0}
+            daily_map[b_date] = {
+                "count": 0,
+                "paid_count": 0,
+                "pending_count": 0,
+                "rev": 0,
+                "paid_rev": 0,
+                "pending_rev": 0,
+            }
         daily_map[b_date]["count"] += 1
         daily_map[b_date]["rev"] += price
+        if is_paid:
+            daily_map[b_date]["paid_count"] += 1
+            daily_map[b_date]["paid_rev"] += price
+        else:
+            daily_map[b_date]["pending_count"] += 1
+            daily_map[b_date]["pending_rev"] += price
 
         if b.court_id in court_rev_map:
             court_rev_map[b.court_id]["count"] += 1
             court_rev_map[b.court_id]["rev"] += price
+            if is_paid:
+                court_rev_map[b.court_id]["paid_count"] += 1
+                court_rev_map[b.court_id]["paid_rev"] += price
+            else:
+                court_rev_map[b.court_id]["pending_count"] += 1
+                court_rev_map[b.court_id]["pending_rev"] += price
 
     daily_reports = [
         RevenueDailyReport(
             date=d,
             booking_count=vals["count"],
+            paid_booking_count=vals["paid_count"],
+            pending_booking_count=vals["pending_count"],
             total_revenue_cents=vals["rev"],
+            paid_revenue_cents=vals["paid_rev"],
+            pending_revenue_cents=vals["pending_rev"],
             average_ticket_cents=vals["rev"] // vals["count"] if vals["count"] > 0 else 0,
         )
         for d, vals in sorted(daily_map.items())
@@ -1500,7 +1546,11 @@ async def get_club_revenue_report(
             court_id=c_id,
             court_name=court_map.get(c_id, "Cancha"),
             booking_count=vals["count"],
+            paid_booking_count=vals["paid_count"],
+            pending_booking_count=vals["pending_count"],
             total_revenue_cents=vals["rev"],
+            paid_revenue_cents=vals["paid_rev"],
+            pending_revenue_cents=vals["pending_rev"],
         )
         for c_id, vals in court_rev_map.items()
     ]
@@ -1513,6 +1563,10 @@ async def get_club_revenue_report(
         end_date=end_date,
         currency=(club.settings or {}).get("currency", "COP"),
         total_revenue_cents=total_rev,
+        paid_revenue_cents=paid_rev,
+        pending_revenue_cents=pending_rev,
+        paid_bookings_count=paid_count,
+        pending_bookings_count=pending_count,
         total_bookings=total_count,
         average_ticket_cents=avg_ticket,
         daily=daily_reports,

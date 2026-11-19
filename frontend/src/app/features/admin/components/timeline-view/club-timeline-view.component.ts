@@ -777,9 +777,14 @@ export interface WeekDayItem {
             <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0056FB] border border-blue-200 text-[10px] font-mono font-semibold">
               {{ dayAllBookings().length }} en total
             </span>
-            <span class="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-              {{ (dayRevenueCents / 100).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }) }}
+            <span class="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200" title="Recaudo efectivamente pagado">
+              Pagado: {{ (dayPaidRevenueCents / 100).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }) }}
             </span>
+            @if (dayPendingRevenueCents > 0) {
+              <span class="text-xs font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200" title="Pendiente de pago">
+                Pendiente: {{ (dayPendingRevenueCents / 100).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }) }}
+              </span>
+            }
           </div>
 
           <!-- Selector / Navegador de Fecha Rápido -->
@@ -1420,6 +1425,36 @@ export class ClubTimelineViewComponent implements OnInit {
         const bStart = new Date(b.period_start).getTime();
         const bEnd = new Date(b.period_end).getTime();
         return dayStart < bEnd && dayEnd > bStart && (b.status === 'confirmed' || b.status === 'completed');
+      })
+      .reduce((acc, b) => acc + (b.price_cents || 0), 0);
+  }
+
+  get dayPaidRevenueCents(): number {
+    const cur = this._currentDate();
+    if (!cur) return 0;
+    const dayStart = new Date(`${cur}T00:00:00-05:00`).getTime();
+    const dayEnd = new Date(`${cur}T23:59:59-05:00`).getTime();
+
+    return this._bookings()
+      .filter(b => {
+        const bStart = new Date(b.period_start).getTime();
+        const bEnd = new Date(b.period_end).getTime();
+        return dayStart < bEnd && dayEnd > bStart && (b.status === 'confirmed' || b.status === 'completed') && b.payment_status === 'paid';
+      })
+      .reduce((acc, b) => acc + (b.price_cents || 0), 0);
+  }
+
+  get dayPendingRevenueCents(): number {
+    const cur = this._currentDate();
+    if (!cur) return 0;
+    const dayStart = new Date(`${cur}T00:00:00-05:00`).getTime();
+    const dayEnd = new Date(`${cur}T23:59:59-05:00`).getTime();
+
+    return this._bookings()
+      .filter(b => {
+        const bStart = new Date(b.period_start).getTime();
+        const bEnd = new Date(b.period_end).getTime();
+        return dayStart < bEnd && dayEnd > bStart && (b.status === 'confirmed' || b.status === 'completed') && b.payment_status !== 'paid';
       })
       .reduce((acc, b) => acc + (b.price_cents || 0), 0);
   }

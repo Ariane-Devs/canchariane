@@ -33,7 +33,11 @@ class ClubOccupancyResponse(BaseModel):
 class RevenueDailyReport(BaseModel):
     date: date
     booking_count: int
+    paid_booking_count: int = 0
+    pending_booking_count: int = 0
     total_revenue_cents: int
+    paid_revenue_cents: int = 0
+    pending_revenue_cents: int = 0
     average_ticket_cents: int
 
 
@@ -41,7 +45,11 @@ class RevenueCourtReport(BaseModel):
     court_id: UUID
     court_name: str
     booking_count: int
+    paid_booking_count: int = 0
+    pending_booking_count: int = 0
     total_revenue_cents: int
+    paid_revenue_cents: int = 0
+    pending_revenue_cents: int = 0
 
 
 class ClubRevenueResponse(BaseModel):
@@ -50,6 +58,10 @@ class ClubRevenueResponse(BaseModel):
     end_date: date
     currency: str
     total_revenue_cents: int
+    paid_revenue_cents: int = 0
+    pending_revenue_cents: int = 0
+    paid_bookings_count: int = 0
+    pending_bookings_count: int = 0
     total_bookings: int
     average_ticket_cents: int
     daily: list[RevenueDailyReport]
