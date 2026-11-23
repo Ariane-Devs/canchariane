@@ -434,7 +434,15 @@ export interface WeekDayItem {
                             </div>
                           </div>
                           <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 mt-1">
-                            <span>Cod: {{ booking.code }}</span>
+                            <div class="flex items-center gap-1.5">
+                              <span>Cod: {{ booking.code }}</span>
+                              <span
+                                class="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded font-semibold border"
+                                [ngClass]="booking.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'"
+                              >
+                                {{ booking.payment_status === 'paid' ? '✓ Pagado' : '⏳ Pendiente' }}
+                              </span>
+                            </div>
                             <span class="font-bold text-slate-800">
                               {{ (booking.price_cents / 100).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }) }}
                             </span>
@@ -589,7 +597,15 @@ export interface WeekDayItem {
                                     {{ booking.origin === 'public' ? '🌐' : (booking.origin === 'admin' ? '🏢' : '📋') }}
                                   </span>
                                 </div>
-                                <span class="text-[9px] font-semibold text-slate-600">Cod: {{ booking.code }}</span>
+                                <div class="flex items-center justify-between text-[9px] font-mono mt-0.5">
+                                  <span class="text-slate-600">Cod: {{ booking.code }}</span>
+                                  <span
+                                    class="text-[8px] font-mono uppercase px-1 rounded font-semibold border"
+                                    [ngClass]="booking.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'"
+                                  >
+                                    {{ booking.payment_status === 'paid' ? 'Pagado' : 'Pend.' }}
+                                  </span>
+                                </div>
                               </div>
                             } @else {
                               <button
@@ -716,7 +732,15 @@ export interface WeekDayItem {
                     </div>
 
                     <div class="flex items-center justify-between text-[11px] font-mono text-slate-500 pt-1">
-                      <span>Cod: {{ b.code }}</span>
+                      <div class="flex items-center gap-1.5">
+                        <span>Cod: {{ b.code }}</span>
+                        <span
+                          class="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded font-semibold border"
+                          [ngClass]="b.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'"
+                        >
+                          {{ b.payment_status === 'paid' ? '✓ Pagado' : '⏳ Pendiente' }}
+                        </span>
+                      </div>
                       <span class="font-bold text-slate-800 text-xs">
                         {{ (b.price_cents / 100).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }) }}
                       </span>

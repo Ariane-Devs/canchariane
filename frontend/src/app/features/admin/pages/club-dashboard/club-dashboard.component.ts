@@ -1010,6 +1010,34 @@ export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'st
                 />
               </div>
 
+              <div>
+                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Estado del Pago</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    (click)="modalPaymentStatus = 'pending'"
+                    [class]="modalPaymentStatus === 'pending'
+                      ? 'bg-amber-50 text-amber-800 border-amber-500 font-bold ring-1 ring-amber-500'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'"
+                    class="py-2.5 px-3 rounded-xl border text-xs font-mono transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>⏳</span>
+                    <span>Pendiente</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="modalPaymentStatus = 'paid'"
+                    [class]="modalPaymentStatus === 'paid'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-500 font-bold ring-1 ring-emerald-500'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'"
+                    class="py-2.5 px-3 rounded-xl border text-xs font-mono transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>✓</span>
+                    <span>Pagado</span>
+                  </button>
+                </div>
+              </div>
+
               <div class="flex items-center gap-3 pt-3">
                 <button
                   type="button"
@@ -1896,6 +1924,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
   modalCustomerDialCode = DEFAULT_DIAL_CODE;
   modalCustomerPhone = '';
   modalPricePesos = 80000;
+  modalPaymentStatus: 'paid' | 'pending' = 'pending';
 
   // Block modal form bindings
   blockModalCourtId = '';
@@ -2329,6 +2358,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     this.modalCustomerName = '';
     this.modalCustomerDialCode = DEFAULT_DIAL_CODE;
     this.modalCustomerPhone = '';
+    this.modalPaymentStatus = 'pending';
     this.onDurationChange();
     this.showCreateBookingModal.set(true);
   }
@@ -2342,6 +2372,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     this.modalCustomerName = '';
     this.modalCustomerDialCode = DEFAULT_DIAL_CODE;
     this.modalCustomerPhone = '';
+    this.modalPaymentStatus = 'pending';
     this.onDurationChange();
     this.showCreateBookingModal.set(true);
   }
@@ -2640,7 +2671,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
         customer_name: this.modalCustomerName.trim(),
         customer_phone: formattedPhone,
         price_cents: Math.round(Number(this.modalPricePesos || 0) * 100) || 8000000,
-        payment_status: 'paid'
+        payment_status: this.modalPaymentStatus
       })
       .subscribe({
         next: (created) => {
