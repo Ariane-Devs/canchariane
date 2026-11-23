@@ -226,12 +226,17 @@ export class ClubAdminService {
     clubId: string,
     bookingId: string,
     status: 'cancelled' | 'no_show' | 'completed' | 'confirmed',
-    cancellation_reason?: string
+    cancellation_reason?: string,
+    payment_status?: string
   ): Observable<AdminBooking> {
-    return this.http.patch<AdminBooking>(`${this.baseUrl}/${clubId}/bookings/${bookingId}`, {
-      status,
-      cancellation_reason
-    });
+    const body: Record<string, any> = { status };
+    if (cancellation_reason) body['cancellation_reason'] = cancellation_reason;
+    if (payment_status) {
+      body['payment_status'] = payment_status;
+    } else if (status === 'completed') {
+      body['payment_status'] = 'paid';
+    }
+    return this.http.patch<AdminBooking>(`${this.baseUrl}/${clubId}/bookings/${bookingId}`, body);
   }
 
   updateBooking(

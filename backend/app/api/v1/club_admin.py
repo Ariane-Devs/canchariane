@@ -1040,6 +1040,8 @@ async def update_booking_status(
 
     if data.status:
         booking.status = data.status
+        if data.status == "completed" and not data.payment_status:
+            booking.payment_status = "paid"
     if data.payment_status:
         booking.payment_status = data.payment_status
     if data.cancellation_reason:

@@ -1308,9 +1308,11 @@ export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'st
                   <button
                     type="button"
                     (click)="updateStatus('completed')"
-                    class="w-full py-3 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] text-white font-mono uppercase tracking-wider text-xs transition-colors shadow-md"
+                    class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-mono uppercase tracking-wider text-xs transition-colors shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                    title="Finaliza el partido y marca el pago como pagado automáticamente"
                   >
-                    ✓ Marcar como Completada
+                    <span>✓</span>
+                    <span>Marcar como Completada (y Pagada)</span>
                   </button>
                   <button
                     type="button"
@@ -2699,10 +2701,15 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     if (!b || !clubId) return;
 
     this.errorMessage.set(null);
-    this.adminService.updateBookingStatus(clubId, b.id, newStatus).subscribe({
+    const paymentStatus = newStatus === 'completed' ? 'paid' : undefined;
+    this.adminService.updateBookingStatus(clubId, b.id, newStatus, undefined, paymentStatus).subscribe({
       next: () => {
         this.selectedBooking.set(null);
-        this.feedbackMessage.set(`Reserva actualizada a '${newStatus}'.`);
+        this.feedbackMessage.set(
+          newStatus === 'completed'
+            ? 'Reserva completada y pago marcado como pagado automáticamente.'
+            : `Reserva actualizada a '${this.getBookingStatusLabel(newStatus)}'.`
+        );
         this.loadBookings(clubId);
       },
       error: (err) => this.errorMessage.set(this.extractErrorMessage(err))
