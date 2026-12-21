@@ -13,6 +13,9 @@ import {
 import { FormsModule } from '@angular/forms';
 import { AdminCourt, ClubLayout, CourtLayoutItem, DecorationItem } from '../../services/club-admin.service';
 import { courtParts, fitCourtTitle } from '../../../../shared/format';
+import { areaIcon } from '../../../../shared/area-icons';
+import { courtLinesPath } from '../../../../shared/court-lines';
+import { KSvgIconComponent } from '../../../../shared/ui/k-svg-icon.component';
 import { KIconComponent } from '../../../../shared/ui/k-icon.component';
 import { KModalComponent } from '../../../../shared/ui/k-modal.component';
 
@@ -28,7 +31,7 @@ type Shape = { x: number; y: number; w: number; h: number; rotation?: number };
 @Component({
   selector: 'app-club-layout-editor',
   standalone: true,
-  imports: [FormsModule, KIconComponent, KModalComponent],
+  imports: [FormsModule, KIconComponent, KModalComponent, KSvgIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -81,13 +84,17 @@ type Shape = { x: number; y: number; w: number; h: number; rotation?: number };
                   rx="10"
                   stroke-dasharray="6 4"
                   [attr.stroke-width]="on ? 4 : 2"
-                  [style.fill]="'var(--surface-raised)'"
+                  [style.fill]="'var(--surface-sunken)'"
                   [style.stroke]="on ? 'var(--ink)' : 'var(--line-strong)'"
                 />
-                @for (line of decoLines(deco.label, deco.shape.w); track $index; let li = $index; let n = $count) {
+                @let ico = areaIcon(deco.label);
+                @if (ico && deco.shape.w >= 120) {
+                  <g kSvgIcon class="pointer-events-none" style="color: var(--ink-muted)" [name]="ico" [x]="deco.shape.x + 14" [y]="deco.shape.y + deco.shape.h / 2 - 11" [size]="22" />
+                }
+                @for (line of decoLines(deco.label, deco.shape.w - (ico && deco.shape.w >= 120 ? 44 : 0)); track $index; let li = $index; let n = $count) {
                   <text
                     class="pointer-events-none"
-                    [attr.x]="deco.shape.x + deco.shape.w / 2"
+                    [attr.x]="deco.shape.x + deco.shape.w / 2 + (ico && deco.shape.w >= 120 ? 18 : 0)"
                     [attr.y]="deco.shape.y + deco.shape.h / 2 + (li - (n - 1) / 2) * 20"
                     text-anchor="middle"
                     dominant-baseline="middle"
@@ -124,7 +131,17 @@ type Shape = { x: number; y: number; w: number; h: number; rotation?: number };
                   rx="14"
                   [attr.transform]="rotateAttr(item.shape)"
                   [attr.stroke-width]="on ? 6 : 3"
-                  [style.fill]="on ? 'var(--accent-300)' : 'var(--surface-raised)'"
+                  [style.fill]="on ? 'var(--accent-300)' : 'var(--brand-50)'"
+                  [style.stroke]="on ? 'var(--ink)' : 'var(--brand-600)'"
+                />
+                <path
+                  class="pointer-events-none"
+                  [attr.d]="courtLines(item.shape.x, item.shape.y, item.shape.w, item.shape.h)"
+                  [attr.transform]="rotateAttr(item.shape)"
+                  fill="none"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                  opacity="0.4"
                   [style.stroke]="on ? 'var(--ink)' : 'var(--brand-600)'"
                 />
                 <text
@@ -135,7 +152,10 @@ type Shape = { x: number; y: number; w: number; h: number; rotation?: number };
                   dominant-baseline="middle"
                   font-weight="700"
                   [attr.font-size]="fit.size"
-                  style="fill: var(--ink); font-family: var(--font-display); text-transform: uppercase"
+                  stroke-width="7"
+                  stroke-linejoin="round"
+                  [style.stroke]="on ? 'var(--accent-300)' : 'var(--brand-50)'"
+                  style="fill: var(--ink); paint-order: stroke; font-family: var(--font-display); text-transform: uppercase"
                 >
                   @for (line of fit.lines; track $index) {
                     <tspan [attr.x]="item.shape.x + item.shape.w / 2" [attr.dy]="$index === 0 ? -(fit.lines.length - 1) * fit.size * 0.55 : fit.size * 1.1">{{ line }}</tspan>
@@ -365,6 +385,9 @@ export class ClubLayoutEditorComponent implements OnChanges {
   labelParts(name?: string | null): { title: string; detail: string } {
     return courtParts(name || 'Cancha');
   }
+
+  readonly areaIcon = areaIcon;
+  readonly courtLines = courtLinesPath;
 
   fitTitle(title: string, w: number, h: number) {
     return fitCourtTitle(title, w, h);

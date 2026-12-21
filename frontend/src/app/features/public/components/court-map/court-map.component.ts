@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { PolygonShape, PublicClubLayout, PublicSlot, RectShape, Shape } from '../../models/public.models';
 import { courtParts, fitCourtTitle } from '../../../../shared/format';
+import { areaIcon } from '../../../../shared/area-icons';
+import { courtLinesPath } from '../../../../shared/court-lines';
+import { KSvgIconComponent } from '../../../../shared/ui/k-svg-icon.component';
 import { KIconComponent } from '../../../../shared/ui/k-icon.component';
 
 type CourtView = 'selected' | 'available' | 'unavailable';
@@ -16,7 +19,7 @@ interface Box {
 @Component({
   selector: 'app-court-map',
   standalone: true,
-  imports: [KIconComponent],
+  imports: [KIconComponent, KSvgIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-3">
@@ -49,9 +52,13 @@ interface Box {
                     stroke-width="1.5"
                     style="fill: var(--surface-raised); stroke: var(--line-strong)"
                   />
-                  @for (line of decoLines(dec.label, box.w); track $index; let i = $index; let n = $count) {
+                  @let ico = areaIcon(dec.label);
+                  @if (ico && box.w >= 120) {
+                    <g kSvgIcon style="color: var(--ink-muted)" [name]="ico" [x]="box.x + 14" [y]="box.y + box.h / 2 - 11" [size]="22" />
+                  }
+                  @for (line of decoLines(dec.label, box.w - (ico && box.w >= 120 ? 44 : 0)); track $index; let i = $index; let n = $count) {
                     <text
-                      [attr.x]="box.x + box.w / 2"
+                      [attr.x]="box.x + box.w / 2 + (ico && box.w >= 120 ? 18 : 0)"
                       [attr.y]="box.y + box.h / 2 + (i - (n - 1) / 2) * 19"
                       text-anchor="middle"
                       dominant-baseline="middle"
@@ -95,6 +102,15 @@ interface Box {
                     [style.fill]="fill(state)"
                     [style.stroke]="stroke(state)"
                   />
+                  <path
+                    [attr.d]="courtLines(item.shape.x, item.shape.y, item.shape.w, item.shape.h)"
+                    [attr.transform]="rotateAttr(item.shape)"
+                    fill="none"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                    opacity="0.4"
+                    [style.stroke]="stroke(state)"
+                  />
                 } @else if (isPolygon(item.shape)) {
                   <polygon
                     [attr.points]="getPointsString(item.shape.points)"
@@ -111,8 +127,11 @@ interface Box {
                   dominant-baseline="middle"
                   font-weight="700"
                   [attr.font-size]="size"
+                  stroke-width="7"
+                  stroke-linejoin="round"
+                  [style.stroke]="fill(state)"
                   [style.fill]="textColor(state)"
-                  style="font-family: var(--font-display); text-transform: uppercase"
+                  style="paint-order: stroke; font-family: var(--font-display); text-transform: uppercase"
                 >
                   @for (line of fit.lines; track $index) {
                     <tspan [attr.x]="box.x + box.w / 2" [attr.dy]="$index === 0 ? -(fit.lines.length - 1) * size * 0.55 : size * 1.1">{{ line }}</tspan>
@@ -145,7 +164,7 @@ interface Box {
             <span class="size-4 rounded-sm border-2 border-ink bg-accent-300"></span> Elegida
           </li>
           <li class="flex items-center gap-2">
-            <span class="size-4 rounded-sm border-2 border-brand-600 bg-surface-raised"></span> Libre
+            <span class="size-4 rounded-sm border-2 border-brand-600 bg-brand-50"></span> Libre
           </li>
           <li class="flex items-center gap-2">
             <span class="size-4 rounded-sm border-2 border-line-strong bg-surface-sunken"></span> Otro deporte u ocupada
@@ -205,6 +224,9 @@ export class CourtMapComponent {
     return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
   }
 
+  readonly areaIcon = areaIcon;
+  readonly courtLines = courtLinesPath;
+
   /** Ajusta el nombre a su bloque: una línea si cabe, o dos con letra menor, sin salirse. */
   fitTitle(box: Box, text: string): { lines: string[]; size: number } {
     return fitCourtTitle(text, box.w, box.h, 64);
@@ -254,7 +276,7 @@ export class CourtMapComponent {
   }
 
   fill(state: CourtView): string {
-    return state === 'selected' ? 'var(--accent-300)' : state === 'available' ? 'var(--surface-raised)' : 'var(--surface-sunken)';
+    return state === 'selected' ? 'var(--accent-300)' : state === 'available' ? 'var(--brand-50)' : 'var(--surface-sunken)';
   }
 
   stroke(state: CourtView): string {
