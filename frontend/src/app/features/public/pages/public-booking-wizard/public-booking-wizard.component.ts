@@ -559,8 +559,9 @@ const PLURAL_WEEKDAY = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', '
 
       <footer class="flex flex-col items-center gap-1 border-t border-line bg-surface-raised py-3 lg:py-6 text-center text-label text-ink-muted">
         <a routerLink="/lookup" class="k-btn k-btn--ghost lg:hidden">Consultar reserva</a>
-        <span class="inline-flex items-center gap-2"><k-logo [size]="20" [wordmark]="false" /> Reservas con Kancha</span>
-        <a href="https://arianedevs.com" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center justify-center gap-2 text-label text-ink-muted hover:text-ink">Powered by <img src="/arianedevs-logo.svg" alt="ArianeDEVS" class="h-5 w-auto" /></a>
+        <span class="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1"><span class="inline-flex items-center gap-2"><k-logo [size]="20" [wordmark]="false" /> Reservas con Kancha</span>
+        <span aria-hidden="true" class="max-sm:hidden">·</span>
+        <a href="https://arianedevs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-label text-ink-muted hover:text-ink">Powered by <img src="/arianedevs-logo.svg" alt="ArianeDEVS" class="h-3.5 w-auto" /></a></span>
       </footer>
     </div>
 

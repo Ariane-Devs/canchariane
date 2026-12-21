@@ -339,8 +339,9 @@ const CATEGORY_ORDER: SportCategory[] = ['futbol', 'padel', 'tenis', 'pickleball
 
       <footer class="border-t border-line bg-surface-raised">
         <div class="mx-auto flex w-full max-w-[1280px] flex-col items-center justify-between gap-3 px-4 py-4 lg:py-6 text-label text-ink-muted md:flex-row md:px-8">
-          <div class="flex flex-col items-center gap-1 md:items-start"><span class="flex items-center gap-2"><k-logo [size]="20" [wordmark]="false" /> © 2026 Kancha · Pereira, Colombia</span>
-          <a href="https://arianedevs.com" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center justify-center gap-2 text-label text-ink-muted hover:text-ink">Powered by <img src="/arianedevs-logo.svg" alt="ArianeDEVS" class="h-5 w-auto" /></a></div>
+          <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1"><span class="flex items-center gap-2"><k-logo [size]="20" [wordmark]="false" /> © 2026 Kancha · Pereira, Colombia</span>
+          <span aria-hidden="true" class="max-sm:hidden">·</span>
+        <a href="https://arianedevs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-label text-ink-muted hover:text-ink">Powered by <img src="/arianedevs-logo.svg" alt="ArianeDEVS" class="h-3.5 w-auto" /></a></div>
           <nav aria-label="Enlaces" class="flex items-center gap-1">
             <a routerLink="/lookup" class="k-btn k-btn--ghost">Consultar reserva</a>
           </nav>
