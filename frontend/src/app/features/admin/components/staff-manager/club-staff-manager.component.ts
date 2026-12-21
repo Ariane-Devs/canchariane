@@ -1,265 +1,216 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-  signal
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClubStaffCreate, ClubStaffMember } from '../../services/club-admin.service';
+import { initials } from '../../../../shared/format';
+import { KDrawerComponent } from '../../../../shared/ui/k-drawer.component';
+import { KIconComponent } from '../../../../shared/ui/k-icon.component';
+import { KModalComponent } from '../../../../shared/ui/k-modal.component';
+
+const ROLE_LABEL: Record<string, string> = { owner: 'Dueño', admin: 'Administrador', staff: 'Recepcionista' };
 
 @Component({
   selector: 'app-club-staff-manager',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [NgTemplateOutlet, FormsModule, KDrawerComponent, KIconComponent, KModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
   template: `
-    <div class="space-y-6">
-      <!-- Section Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs">
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 class="font-serif italic text-xl text-slate-900">Personal & Recepcionistas</h2>
-            <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0056FB] border border-blue-200 text-[10px] font-mono tracking-wider uppercase font-medium">
-              {{ staffList.length }} Miembros
-            </span>
-          </div>
-          <p class="text-xs text-slate-500 font-sans mt-0.5">
-            Alta y gestión de cuentas para recepcionistas de mostrador y administradores de sede
-          </p>
-        </div>
-
-        <button
-          type="button"
-          (click)="openCreateModal()"
-          class="px-4 py-2.5 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] text-white font-medium text-xs tracking-wider uppercase font-mono transition-all duration-300 shadow-md flex items-center justify-center gap-2 active:scale-95"
-        >
-          <span>+ Nuevo Recepcionista</span>
-        </button>
+    <div class="flex flex-col gap-3 lg:gap-4">
+      <div class="flex items-center justify-between gap-3">
+        <p class="m-0 text-body text-ink-muted">{{ staffList().length }} {{ staffList().length === 1 ? 'persona con acceso' : 'personas con acceso' }} al panel de este club.</p>
+        <button type="button" class="k-btn k-btn--primary lg:hidden" (click)="openForm()"><k-icon name="plus" /> Agregar</button>
       </div>
 
-      <!-- Staff Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        @for (member of staffList; track member.id) {
-          <div class="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs hover:border-[#0056FB]/50 transition-all duration-300 flex flex-col justify-between">
-            <div class="space-y-4">
-              <div class="flex items-start justify-between">
-                <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center font-mono text-sm text-slate-700 shadow-xs">
-                    {{ member.user_full_name.slice(0, 2).toUpperCase() }}
-                  </div>
-                  <div>
-                    <h3 class="font-sans font-semibold text-slate-900 text-sm">
-                      {{ member.user_full_name }}
-                    </h3>
-                    <p class="text-xs font-mono text-slate-500 truncate max-w-[180px]">
-                      {{ member.user_email }}
-                    </p>
-                  </div>
-                </div>
-
-                <span
-                  class="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider font-semibold border"
-                  [ngClass]="getRoleBadgeClass(member.role)"
-                >
-                  {{ member.role === 'admin' ? 'Administrador' : (member.role === 'owner' ? 'Dueño' : 'Recepcionista') }}
-                </span>
-              </div>
-
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs font-mono space-y-1.5">
-                <div class="flex justify-between text-slate-500">
-                  <span>Teléfono:</span>
-                  <span class="text-slate-800">{{ member.user_phone || 'No registrado' }}</span>
-                </div>
-                <div class="flex justify-between text-slate-500">
-                  <span>Estado:</span>
-                  <span class="text-emerald-700 font-semibold">Activo</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Delete / Remove Action -->
-            <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
-              <span class="text-[10px] font-mono text-slate-400">
-                Alta: {{ member.created_at | date:'mediumDate' }}
-              </span>
-
-              <button
-                type="button"
-                (click)="deleteStaff.emit(member.id)"
-                class="text-xs font-mono uppercase tracking-wider text-rose-500 hover:text-rose-800 transition-colors"
-                title="Revocar acceso al club"
-              >
-                Eliminar
-              </button>
-            </div>
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-3 lg:gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        @if (staffList().length === 0) {
+          <div class="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface-raised px-4 py-4 lg:py-10 text-center">
+            <span class="flex size-14 items-center justify-center rounded-full bg-surface-sunken text-ink-muted"><k-icon name="users" [size]="28" /></span>
+            <h2 class="m-0 text-title font-bold">Aún no hay personal</h2>
+            <p class="m-0 max-w-[280px] text-body text-ink-muted">Agrega a quien atiende el mostrador para que pueda ver la agenda y crear reservas.</p>
           </div>
+        } @else {
+          <!-- Tabla (escritorio) -->
+          <div class="hidden overflow-hidden rounded-lg border border-line bg-surface-raised lg:block">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-line text-label text-ink-muted">
+                  <th scope="col" class="px-4 py-3 font-semibold">Persona</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Rol</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Correo</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Estado</th>
+                  <th scope="col" class="px-4 py-3"><span class="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of staffList(); track m.id) {
+                  <tr class="border-b border-line-subtle last:border-b-0">
+                    <td class="px-4 py-3">
+                      <span class="flex items-center gap-3">
+                        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-label font-bold" aria-hidden="true">{{ initials(m.user_full_name) }}</span>
+                        <span class="text-body-strong">{{ m.user_full_name }}</span>
+                      </span>
+                    </td>
+                    <td class="px-4 py-3 text-body">{{ roleLabel(m.role) }}</td>
+                    <td class="px-4 py-3 text-body text-ink-muted">{{ m.user_email }}</td>
+                    <td class="px-4 py-3"><ng-container *ngTemplateOutlet="stateTag; context: { $implicit: m }" /></td>
+                    <td class="px-4 py-3 text-right">
+                      @if (m.role !== 'owner') {
+                        <button type="button" class="k-btn k-btn--ghost text-cancelada-fg" [attr.aria-label]="'Quitar a ' + m.user_full_name" (click)="pendingRemoval.set(m)">Quitar</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Tarjetas (celular) -->
+          <ul class="m-0 flex list-none flex-col gap-3 p-0 lg:hidden">
+            @for (m of staffList(); track m.id) {
+              <li class="k-club">
+                <div class="flex items-center gap-3">
+                  <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-label font-bold" aria-hidden="true">{{ initials(m.user_full_name) }}</span>
+                  <div class="min-w-0 flex-1">
+                    <p class="m-0 truncate text-body-lg font-semibold">{{ m.user_full_name }}</p>
+                    <p class="m-0 truncate text-label text-ink-muted">{{ roleLabel(m.role) }} · {{ m.user_email }}</p>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                  <ng-container *ngTemplateOutlet="stateTag; context: { $implicit: m }" />
+                  @if (m.role !== 'owner') {
+                    <button type="button" class="k-btn k-btn--danger" [attr.aria-label]="'Quitar a ' + m.user_full_name" (click)="pendingRemoval.set(m)">Quitar</button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (isDesktop()) {
+          <aside class="rounded-lg border border-line bg-surface-raised p-4 lg:p-5 lg:sticky lg:top-6" aria-label="Agregar persona">
+            <h2 class="m-0 text-title font-bold">Agregar a alguien</h2>
+            <p class="m-0 text-label text-ink-muted">Entra al panel con su correo y la contraseña inicial que le des.</p>
+            <ng-container *ngTemplateOutlet="staffForm" />
+          </aside>
         }
       </div>
-
-      <!-- MODAL: CREAR RECEPCIONISTA / STAFF -->
-      @if (showModal()) {
-        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="w-full max-w-lg p-7 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-6 animate-in fade-in zoom-in-95 font-sans text-slate-900">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <span class="text-[10px] uppercase tracking-[0.2em] text-[#0056FB] font-mono font-semibold block">
-                  Equipo de Club
-                </span>
-                <h3 class="font-serif italic text-2xl text-slate-900">
-                  Registrar Recepcionista
-                </h3>
-              </div>
-              <button
-                type="button"
-                (click)="showModal.set(false)"
-                class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 transition-colors text-sm"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form (ngSubmit)="submitForm()" class="space-y-4">
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
-                  Nombre Completo *
-                </label>
-                <input
-                  type="text"
-                  required
-                  [(ngModel)]="form.full_name"
-                  name="staffFullName"
-                  placeholder="Ej: Laura Gómez (Turno Mañana)"
-                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                />
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
-                  Correo Electrónico (Login) *
-                </label>
-                <input
-                  type="email"
-                  required
-                  [(ngModel)]="form.email"
-                  name="staffEmail"
-                  placeholder="laura.recepcion@club.com"
-                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                />
-              </div>
-
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
-                    Contraseña Inicial *
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    [(ngModel)]="form.password"
-                    name="staffPass"
-                    placeholder="••••••••••••"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
-                    Teléfono
-                  </label>
-                  <input
-                    type="tel"
-                    [(ngModel)]="form.phone"
-                    name="staffPhone"
-                    placeholder="+57 300 000 0000"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
-                  Rol en la Sede
-                </label>
-                <select
-                  [(ngModel)]="form.role"
-                  name="staffRole"
-                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                >
-                  <option value="staff">📋 Recepcionista / Staff (Atención & Turnos)</option>
-                  <option value="admin">🏢 Administrador de Club (Control Total de Sede)</option>
-                </select>
-              </div>
-
-              <div class="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs text-slate-600 font-sans">
-                💡 El recepcionista podrá iniciar sesión en <strong>/auth/login</strong> con este correo y contraseña para atender el mostrador y gestionar la ocupación.
-              </div>
-
-              <div class="flex items-center gap-3 pt-3">
-                <button
-                  type="button"
-                  (click)="showModal.set(false)"
-                  class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-mono uppercase tracking-wider hover:bg-slate-100 transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  [disabled]="!form.full_name || !form.email || !form.password"
-                  class="flex-1 py-3 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] disabled:opacity-40 text-white font-medium text-xs font-mono uppercase tracking-wider transition-all shadow-md"
-                >
-                  Crear Recepcionista
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      }
     </div>
+
+    @if (showForm() && !isDesktop()) {
+      <k-drawer title="Agregar a alguien" (closed)="showForm.set(false)">
+        <p class="m-0 text-label text-ink-muted">Entra al panel con su correo y la contraseña inicial que le des.</p>
+        <ng-container *ngTemplateOutlet="staffForm" />
+      </k-drawer>
+    }
+
+    @if (pendingRemoval(); as m) {
+      <k-modal title="¿Quitar a {{ m.user_full_name }}?" icon="users" tone="danger" (closed)="pendingRemoval.set(null)">
+        Deja de tener acceso al panel de este club. Las reservas que ya creó se conservan.
+        <button actions type="button" class="k-btn k-btn--secondary" (click)="pendingRemoval.set(null)">No, que siga</button>
+        <button actions type="button" class="k-btn k-btn--danger" (click)="confirmRemoval(m)">Sí, quitar</button>
+      </k-modal>
+    }
+
+    <ng-template #stateTag let-m>
+      @if (m.is_active) {
+        <span class="k-tag k-tag--pagado"><k-icon name="check" [size]="14" [strokeWidth]="2.4" /> Activo</span>
+      } @else {
+        <span class="k-tag k-tag--completada"><k-icon name="close" [size]="14" [strokeWidth]="2.4" /> Inactivo</span>
+      }
+    </ng-template>
+
+    <ng-template #staffForm>
+      <form class="mt-3 flex flex-col gap-3 lg:gap-4" (ngSubmit)="submitForm()">
+        <div class="k-field">
+          <label class="k-label" for="st-nombre">Nombre completo</label>
+          <input id="st-nombre" name="stNombre" class="k-input" type="text" required autocomplete="off" placeholder="Ej: Esteban Mejía" [(ngModel)]="form.full_name" />
+        </div>
+        <div class="k-field">
+          <label class="k-label" for="st-correo">Correo</label>
+          <input id="st-correo" name="stCorreo" class="k-input" type="email" required autocomplete="off" placeholder="persona@correo.com" [(ngModel)]="form.email" />
+        </div>
+        <div class="k-field">
+          <label class="k-label" for="st-celular">Celular (opcional)</label>
+          <input id="st-celular" name="stCelular" class="k-input" type="tel" autocomplete="off" placeholder="300 123 4567" [(ngModel)]="form.phone" />
+        </div>
+        <div class="k-field">
+          <label class="k-label" for="st-clave">Contraseña inicial</label>
+          <input id="st-clave" name="stClave" class="k-input" type="text" required minlength="6" autocomplete="off" placeholder="Mínimo 6 caracteres" [(ngModel)]="form.password" />
+          <span class="k-help">Compártela con la persona. Si ya tiene cuenta, se conserva su contraseña actual.</span>
+        </div>
+
+        <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+          <legend class="k-label mb-1 p-0">Rol</legend>
+          <label
+            class="flex cursor-pointer flex-col rounded-lg border-2 p-3 focus-within:outline-3 focus-within:outline-brand-600"
+            [class]="form.role === 'staff' ? 'border-brand-600 bg-brand-50' : 'border-line bg-surface-raised'"
+          >
+            <input class="sr-only" type="radio" name="stRol" value="staff" [(ngModel)]="form.role" />
+            <span class="text-body-strong">Recepcionista</span>
+            <span class="text-label text-ink-muted">Ve la agenda, crea y gestiona reservas.</span>
+          </label>
+          <label
+            class="flex cursor-pointer flex-col rounded-lg border-2 p-3 focus-within:outline-3 focus-within:outline-brand-600"
+            [class]="form.role === 'admin' ? 'border-brand-600 bg-brand-50' : 'border-line bg-surface-raised'"
+          >
+            <input class="sr-only" type="radio" name="stRol" value="admin" [(ngModel)]="form.role" />
+            <span class="text-body-strong">Administrador</span>
+            <span class="text-label text-ink-muted">Todo lo anterior, más canchas, tarifas, horarios, personal y estadísticas.</span>
+          </label>
+        </fieldset>
+
+        <button type="submit" class="k-btn k-btn--brand k-btn--lg" [disabled]="!canSubmit()"><k-icon name="plus" /> Agregar persona</button>
+      </form>
+    </ng-template>
   `
 })
 export class ClubStaffManagerComponent {
-  @Input({ required: true }) staffList: ClubStaffMember[] = [];
-  @Output() saveStaff = new EventEmitter<ClubStaffCreate>();
-  @Output() deleteStaff = new EventEmitter<string>();
+  readonly staffList = input.required<ClubStaffMember[]>();
+  readonly saveStaff = output<ClubStaffCreate>();
+  readonly deleteStaff = output<string>();
 
-  readonly showModal = signal<boolean>(false);
+  readonly initials = initials;
+  readonly showForm = signal(false);
+  readonly isDesktop = signal(false);
+  readonly pendingRemoval = signal<ClubStaffMember | null>(null);
 
-  form: ClubStaffCreate = {
-    full_name: '',
-    email: '',
-    password: '',
-    phone: '',
-    role: 'staff'
-  };
+  form: ClubStaffCreate = this.blank();
 
-  openCreateModal(): void {
-    this.form = {
-      full_name: '',
-      email: '',
-      password: '',
-      phone: '',
-      role: 'staff'
-    };
-    this.showModal.set(true);
+  constructor() {
+    const query = window.matchMedia('(min-width: 1024px)');
+    this.isDesktop.set(query.matches);
+    const listener = (e: MediaQueryListEvent) => this.isDesktop.set(e.matches);
+    query.addEventListener('change', listener);
+    inject(DestroyRef).onDestroy(() => query.removeEventListener('change', listener));
+  }
+
+  private blank(): ClubStaffCreate {
+    return { full_name: '', email: '', password: '', phone: '', role: 'staff' };
+  }
+
+  roleLabel(role: string): string {
+    return ROLE_LABEL[role] ?? role;
+  }
+
+  openForm(): void {
+    this.form = this.blank();
+    this.showForm.set(true);
+  }
+
+  canSubmit(): boolean {
+    return !!(this.form.full_name.trim() && this.form.email.trim() && (this.form.password ?? '').trim().length >= 6);
   }
 
   submitForm(): void {
-    if (!this.form.full_name.trim() || !this.form.email.trim() || !this.form.password?.trim()) return;
+    if (!this.canSubmit()) return;
     this.saveStaff.emit({ ...this.form });
-    this.showModal.set(false);
+    this.form = this.blank();
+    this.showForm.set(false);
   }
 
-  getRoleBadgeClass(role: string): string {
-    switch (role) {
-      case 'owner':
-        return 'bg-amber-50 text-amber-800 border-amber-200';
-      case 'admin':
-        return 'bg-blue-50 text-[#0056FB] border-blue-200';
-      default:
-        return 'bg-slate-100 text-slate-700 border-slate-200';
-    }
+  confirmRemoval(member: ClubStaffMember): void {
+    this.pendingRemoval.set(null);
+    this.deleteStaff.emit(member.id);
   }
 }

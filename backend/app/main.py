@@ -60,7 +60,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="Canchariane API",
+        title="Kancha API",
         version="2.0.0",
         description="Sistema multi-tenant de reserva de canchas deportivas",
         lifespan=lifespan,
@@ -86,7 +86,7 @@ def create_app() -> FastAPI:
 
     @app.get("/", status_code=status.HTTP_200_OK, tags=["Health"], include_in_schema=False)
     async def root() -> dict[str, str]:
-        return {"status": "healthy", "service": "canchariane-api"}
+        return {"status": "healthy", "service": "kancha-api"}
 
     @app.get("/health", status_code=status.HTTP_200_OK, tags=["Health"])
     async def health() -> dict[str, str]:

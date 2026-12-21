@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     HOLD_EXPIRATION_MINUTES: int = 10
     MIN_LEAD_TIME_MINUTES: int = 30
 
+    # Logos de los clubes en S3 (se configuran por entorno; sin S3_BUCKET la subida queda desactivada)
+    S3_BUCKET: str | None = None
+    S3_REGION: str = "us-east-1"
+    S3_PUBLIC_BASE_URL: str | None = None  # p. ej. el dominio de CloudFront; si no, se usa el de S3
+    S3_LOGO_PREFIX: str = "club-logos"
+
     # CORS
     CORS_ORIGINS: list[str] = ["*"]
 

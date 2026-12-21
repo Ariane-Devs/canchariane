@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kancha C · Tablero en azul — marca</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cond{font-family:'Barlow Condensed',sans-serif}
+.wm{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:880px;height:1000px;box-sizing:border-box;padding:56px;background:#F5F7FA;font-family:Barlow,sans-serif;color:#0D1B2E;display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <p style="margin:0;font-size:15px;font-weight:600;color:#1E4FE0">Dirección C · la elegida</p>
+    <h1 class="cond" style="margin:0;font-size:56px;font-weight:800;line-height:1;text-transform:uppercase">Tablero</h1>
+    <p style="margin:0;font-size:17px;line-height:1.5;color:#4A5565;max-width:680px">La energía de marcador de Tablero con el azul de Marcación y un acento celeste: números grandes y condensados, K en cursiva cruzada por la línea de medio campo, azul eléctrico y celeste. Mantiene la continuidad con la marca actual y no se casa con un solo deporte.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+    <div style="height:140px;border-radius:12px;background:#FFFFFF;border:1px solid #DDE3EC;display:flex;align-items:center;justify-content:center;gap:12px">
+      <svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#1E4FE0"/><path d="M4 24h40" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/><path d="M14 10h7l-4 28h-7z" fill="#96C8DB"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#96C8DB" stroke-width="6.5"/></svg>
+      <span class="wm" style="font-size:44px;color:#1E4FE0">Kancha</span>
+    </div>
+    <div style="height:140px;border-radius:12px;background:#1E4FE0;display:flex;align-items:center;justify-content:center;gap:12px">
+      <svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#96C8DB"/><path d="M4 24h40" stroke="#1E4FE0" stroke-opacity=".35" stroke-width="1.5"/><path d="M14 10h7l-4 28h-7z" fill="#1E4FE0"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#1E4FE0" stroke-width="6.5"/></svg>
+      <span class="wm" style="font-size:44px;color:#FFFFFF">Kancha</span>
+    </div>
+    <div style="height:140px;border-radius:12px;background:#96C8DB;display:flex;align-items:center;justify-content:center;gap:12px">
+      <svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#1E4FE0"/><path d="M4 24h40" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/><path d="M14 10h7l-4 28h-7z" fill="#96C8DB"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#96C8DB" stroke-width="6.5"/></svg>
+      <span class="wm" style="font-size:44px;color:#0D1B2E">Kancha</span>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:20px;padding:16px 20px;border-radius:12px;background:#FFFFFF;border:1px solid #DDE3EC">
+    <div style="width:44px;height:44px;border-radius:999px;background:#0D1B2E;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">CA</div>
+    <div style="display:flex;flex-direction:column;gap:2px;flex:1">
+      <span style="font-size:17px;font-weight:600">Club Campestre Deportivo Alpha</span>
+      <span style="font-size:15px;color:#4A5565">El club manda; Kancha firma abajo</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;padding-left:20px;border-left:1px solid #DDE3EC">
+      <span style="font-size:14px;color:#4A5565">Reservas con</span>
+      <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#1E4FE0"/><path d="M14 10h7l-4 28h-7z" fill="#96C8DB"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#96C8DB" stroke-width="7"/></svg>
+      <span class="wm" style="font-size:22px;color:#1E4FE0">Kancha</span>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px">
+    <sc-for list="{{colors}}" as="c" hint-placeholder-count="5">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="height:64px;border-radius:10px;background:{{c.hex}};border:1px solid #DDE3EC"></div>
+        <span style="font-size:15px;font-weight:600">{{c.name}}</span>
+        <span class="num" style="font-size:14px;color:#4A5565">{{c.hex}} · {{c.use}}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+    <div style="padding:20px;border-radius:12px;background:#1E4FE0;color:#FFFFFF;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:14px;color:#DCE5FF">Barlow Condensed · títulos y marcador</span>
+      <span class="cond" style="font-size:40px;font-weight:800;line-height:1;text-transform:uppercase">A jugar hoy</span>
+      <span class="cond num" style="font-size:34px;font-weight:700;color:#FFFFFF">6:00 p. m. · $65.000</span>
+    </div>
+    <div style="padding:20px;border-radius:12px;background:#FFFFFF;border:1px solid #DDE3EC;display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:14px;color:#4A5565">Barlow · interfaz y lectura</span>
+      <span style="font-size:21px;font-weight:600">Ve qué canchas están libres</span>
+      <span style="font-size:16px;line-height:1.5;color:#4A5565">Reserva en un minuto, sin llamar, sin instalar nada y sin crear cuenta. El total lo pagas en el club.</span>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <span style="font-size:14px;color:#4A5565">Estados: icono + texto; el celeste queda solo para la marca y la acción principal</span>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <sc-for list="{{states}}" as="s" hint-placeholder-count="7">
+        <span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:6px;background:{{s.bg}};color:{{s.fg}};font-size:14px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{s.icon}}"/></svg>{{s.label}}</span>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const C = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20';
+    return {
+      colors: [
+        { name: 'Azul Kancha', hex: '#1E4FE0', use: 'marca' },
+        { name: 'Celeste', hex: '#96C8DB', use: 'acción' },
+        { name: 'Gris pizarra', hex: '#4A5565', use: 'secundario' },
+        { name: 'Tinta', hex: '#0D1B2E', use: 'texto' },
+        { name: 'Cal', hex: '#F5F7FA', use: 'superficie' }
+      ],
+      states: [
+        { label: 'Apartada', bg: '#F4EBFF', fg: '#5B2FB4', icon: C + 'M12 6v6l4 2' },
+        { label: 'Confirmada', bg: '#E0F2FE', fg: '#065986', icon: 'M20 6 9 17l-5-5' },
+        { label: 'Completada', bg: '#EAECF0', fg: '#344054', icon: 'M18 6 7 17l-5-5M22 10l-7.5 7.5L13 16' },
+        { label: 'No asistió', bg: '#FCE7F6', fg: '#9E165F', icon: C + 'M4.9 4.9l14.2 14.2' },
+        { label: 'Cancelada', bg: '#FEE4E2', fg: '#B42318', icon: C + 'M15 9l-6 6M9 9l6 6' },
+        { label: 'Pago pendiente', bg: '#FEF0C7', fg: '#93370D', icon: 'M6 2h12M6 22h12M7 2v4l5 6 5-6V2M7 22v-4l5-6 5 6v4' },
+        { label: 'Pagado', bg: '#DCFAE6', fg: '#085D3A', icon: C + 'M8 12l3 3 5-6' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

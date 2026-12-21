@@ -169,7 +169,7 @@ export class PublicBookingService {
         map((b) => ({
           id: b.id,
           code: b.code,
-          club_name: 'Club Canchariane',
+          club_name: 'Club Kancha',
           court_name: 'Cancha Reservada',
           start_time: b.period_start,
           end_time: b.period_end,

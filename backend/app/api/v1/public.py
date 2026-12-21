@@ -28,6 +28,12 @@ from app.application.dto.public import (
     SlotPublicDTO,
 )
 from app.config import settings
+from app.infrastructure.storage.logo_storage import (
+    LogoNotFound,
+    LogoStorage,
+    LogoStorageNotConfigured,
+    get_logo_storage,
+)
 from app.domain.entities.business_hours import BusinessHours
 from app.domain.entities.court import Court
 from app.domain.entities.pricing_rule import PricingRule
@@ -54,6 +60,26 @@ from app.infrastructure.db.models import (
 )
 
 router = APIRouter(tags=["Public Booking"])
+
+
+@router.get("/logos/{club_id}/{filename}", include_in_schema=False)
+async def get_club_logo(
+    club_id: UUID,
+    filename: str,
+    storage: Annotated[LogoStorage, Depends(get_logo_storage)],
+) -> Response:
+    """Entrega el logo de un club guardado en S3 (el bucket es privado)."""
+    try:
+        content, content_type = await storage.load(club_id, filename)
+    except (LogoNotFound, LogoStorageNotConfigured) as exc:
+        raise HTTPException(status_code=404, detail="Logo no encontrado") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="No pudimos cargar el logo") from exc
+    return Response(
+        content=content,
+        media_type=content_type,
+        headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/clubs", response_model=list[ClubPublicSummary])

@@ -172,6 +172,7 @@ export interface ClubLayout {
 export interface ClubDashboardInfo {
   club_id: string;
   club_name: string;
+  logo_url?: string | null;
   slug: string;
   is_published: boolean;
   phone?: string | null;
@@ -306,6 +307,13 @@ export class ClubAdminService {
 
   updateSettings(clubId: string, settings: Partial<ClubBookingSettings>): Observable<ClubBookingSettings> {
     return this.http.patch<ClubBookingSettings>(`${this.baseUrl}/${clubId}/settings`, settings);
+  }
+
+  /** Sube el logo del club (PNG, JPG o WebP, máximo 2 MB); el servidor lo guarda y lo deja como logo actual. */
+  uploadLogo(clubId: string, file: File): Observable<{ logo_url: string }> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<{ logo_url: string }>(`${this.baseUrl}/${clubId}/logo`, body);
   }
 
   // --- Reports & KPIs ---
@@ -449,6 +457,8 @@ export interface ClubBookingSettings {
   city?: string | null;
   address?: string | null;
   phone?: string | null;
+  name?: string | null;
+  logo_url?: string | null;
   announcement?: ClubAnnouncement | null;
 }
 

@@ -1,264 +1,220 @@
 import {
-  Component,
-  Input,
-  OnInit,
-  OnDestroy,
   AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
   ElementRef,
+  Input,
+  OnDestroy,
+  Output,
+  EventEmitter,
+  OnInit,
   ViewChild,
-  signal,
   inject,
-  ChangeDetectionStrategy
+  signal
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import { ClubAdminService, ClubBookingSettings } from '../../services/club-admin.service';
+import { KIconComponent } from '../../../../shared/ui/k-icon.component';
+import { initials } from '../../../../shared/format';
+
+const CITIES = ['Pereira', 'Dosquebradas', 'Santa Rosa de Cabal'];
 
 @Component({
   selector: 'app-club-location-manager',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule, KIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
   template: `
-    <div class="space-y-6">
-      <!-- Section Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono uppercase tracking-widest text-slate-400">Sede & Georreferenciación</span>
-            <span class="w-1.5 h-1.5 rounded-full bg-[#0056FB]"></span>
-            <span class="text-xs text-[#0056FB] font-mono font-medium">Pereira, Risaralda</span>
-          </div>
-          <h2 class="text-xl sm:text-2xl font-serif italic text-slate-900 mt-1">Ubicación del Club en el Mapa</h2>
-          <p class="text-xs text-slate-500 font-sans mt-0.5">
-            Configura el punto exacto de tu sede. Los clientes podrán encontrarte en el mapa interactivo y generar la ruta de cómo llegar por GPS.
-          </p>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <button
-            type="button"
-            (click)="detectCurrentLocation()"
-            [disabled]="isDetecting()"
-            class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:text-slate-950 hover:bg-slate-50 text-xs font-mono uppercase tracking-wider transition-all flex items-center gap-2 shadow-xs"
-            title="Usar la ubicación actual del dispositivo"
-          >
-            @if (isDetecting()) {
-              <span class="w-3.5 h-3.5 border-2 border-slate-600 border-t-transparent rounded-full animate-spin"></span>
-              <span>Detectando...</span>
-            } @else {
-              <span>📡</span>
-              <span>Mi GPS Actual</span>
-            }
-          </button>
-
-          <button
-            type="button"
-            (click)="saveLocation()"
-            [disabled]="isSaving()"
-            class="px-5 py-2.5 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] disabled:opacity-50 text-white font-mono text-xs font-semibold tracking-wider uppercase transition-all shadow-md active:scale-95 flex items-center gap-2"
-          >
-            @if (isSaving()) {
-              <span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-              <span>Guardando...</span>
-            } @else {
-              <span>💾</span>
-              <span>Guardar Ubicación</span>
-            }
-          </button>
-        </div>
+    <div class="flex flex-col gap-3 lg:gap-4">
+      <div class="flex justify-end">
+        <button type="button" class="k-btn k-btn--brand" [disabled]="isSaving()" (click)="saveLocation()">
+          <k-icon name="check" /> {{ isSaving() ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
       </div>
 
-      <!-- Feedback Toast -->
       @if (successMessage()) {
-        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono flex items-center justify-between animate-in fade-in duration-300">
-          <div class="flex items-center gap-2">
-            <span>✓</span>
-            <span>{{ successMessage() }}</span>
-          </div>
-          <button type="button" (click)="successMessage.set('')" class="text-emerald-600 hover:text-emerald-950">✕</button>
-        </div>
+        <p class="k-alert k-alert--success m-0" role="status"><k-icon name="check" /> <span>{{ successMessage() }}</span></p>
       }
-
       @if (errorMessage()) {
-        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-mono flex items-center justify-between animate-in fade-in duration-300">
-          <div class="flex items-center gap-2">
-            <span>⚠</span>
-            <span>{{ errorMessage() }}</span>
-          </div>
-          <button type="button" (click)="errorMessage.set('')" class="text-rose-600 hover:text-rose-950">✕</button>
-        </div>
+        <p class="k-alert k-alert--danger m-0" role="alert"><k-icon name="circle-alert" /> <span>{{ errorMessage() }}</span></p>
       }
 
-      <!-- Main Layout: Form & Interactive Map -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Configuration Form Panel (4 cols) -->
-        <div class="lg:col-span-4 space-y-5 p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-          <div>
-            <h3 class="text-sm font-semibold text-slate-900 tracking-wide">Datos de Dirección y Contacto</h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">Información que verán los deportistas en el directorio público.</p>
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-3 lg:gap-4 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
+        <section class="flex flex-col gap-3 lg:gap-4 rounded-lg border border-line bg-surface-raised p-3 lg:p-5" aria-label="Datos de la sede">
+          <div class="flex items-center gap-3">
+            @if (logoUrl.trim() && !logoBroken()) {
+              <img [src]="logoUrl.trim()" alt="Logo del club" class="size-16 shrink-0 rounded-md border border-line object-cover" (error)="logoBroken.set(true)" />
+            } @else {
+              <span class="flex size-16 shrink-0 items-center justify-center rounded-md bg-ink text-display-sm font-bold text-surface-raised" aria-hidden="true">{{ initialsOf(name) }}</span>
+            }
+            <p class="m-0 text-label text-ink-muted">Así se ve tu club en el portal de reservas.</p>
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="ub-nombre">Nombre del club</label>
+            <input id="ub-nombre" name="ubNombre" class="k-input" type="text" autocomplete="off" maxlength="120" [(ngModel)]="name" />
+          </div>
+          <div class="k-field">
+            <span class="k-label" id="ub-logo-etq">Logo del club</span>
+            <div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="ub-logo-etq">
+              <input #logoFile type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" tabindex="-1" aria-hidden="true" (change)="onLogoPicked($event)" />
+              <button type="button" class="k-btn k-btn--secondary" [disabled]="isUploadingLogo()" (click)="logoFile.click()">
+                <k-icon name="upload" [size]="18" />
+                {{ isUploadingLogo() ? 'Subiendo…' : logoUrl.trim() ? 'Cambiar imagen' : 'Subir imagen' }}
+              </button>
+              @if (logoUrl.trim()) {
+                <button type="button" class="k-btn k-btn--ghost" [disabled]="isUploadingLogo()" (click)="removeLogo()">
+                  <k-icon name="trash" [size]="18" /> Quitar logo
+                </button>
+              }
+            </div>
+            <span class="k-help">PNG, JPG o WebP, hasta 2 MB. Mejor si es cuadrada. Sin logo se usan las iniciales.</span>
+            @if (logoError()) {
+              <span class="k-help text-cancelada-fg" role="alert">{{ logoError() }}</span>
+            }
+            @if (logoUrl.trim() && logoBroken()) {
+              <span class="k-help text-cancelada-fg" role="alert">No pudimos mostrar esa imagen. Sube otra.</span>
+            }
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="ub-logo">…o pega el enlace de una imagen</label>
+            <input id="ub-logo" name="ubLogo" class="k-input" type="text" inputmode="url" autocomplete="off" placeholder="https://…/logo.png" [(ngModel)]="logoUrl" (ngModelChange)="logoBroken.set(false)" />
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="ub-direccion">Dirección</label>
+            <input id="ub-direccion" name="ubDireccion" class="k-input" type="text" autocomplete="off" placeholder="Ej: Vía Cerritos km 3" [(ngModel)]="address" />
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="ub-municipio">Municipio</label>
+            <input id="ub-municipio" name="ubMunicipio" class="k-input" type="text" list="ub-municipios" autocomplete="off" maxlength="80" placeholder="Ej: Pereira" [(ngModel)]="city" />
+            <datalist id="ub-municipios">
+              @for (c of cityOptions(); track c) { <option [value]="c"></option> }
+            </datalist>
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="ub-telefono">Teléfono del club</label>
+            <input id="ub-telefono" name="ubTelefono" class="k-input" type="tel" autocomplete="off" placeholder="+57 310 987 6543" [(ngModel)]="phone" />
+            <span class="k-help">Se usa para el botón "Escribir al club" del portal.</span>
           </div>
 
-          <div class="space-y-4 text-xs font-sans">
-            <div>
-              <label for="addressInput" class="block text-[11px] font-mono uppercase tracking-wider text-slate-600 mb-1.5">
-                Dirección Física
-              </label>
-              <input
-                id="addressInput"
-                type="text"
-                [(ngModel)]="address"
-                placeholder="Ej: Av. 30 de Agosto # 87-25, Sector Villa Olímpica"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#0056FB] focus:outline-none focus:ring-1 focus:ring-[#0056FB]/20 transition-all font-sans text-xs"
-              />
+          <div class="grid grid-cols-2 gap-3">
+            <div class="k-field">
+              <label class="k-label" for="ub-lat">Latitud</label>
+              <input id="ub-lat" name="ubLat" class="k-input min-w-0" type="number" step="0.000001" [(ngModel)]="latitude" (ngModelChange)="onCoordinateChange()" />
             </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="cityInput" class="block text-[11px] font-mono uppercase tracking-wider text-slate-600 mb-1.5">
-                  Ciudad
-                </label>
-                <input
-                  id="cityInput"
-                  type="text"
-                  [(ngModel)]="city"
-                  placeholder="Pereira"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#0056FB] focus:outline-none transition-all text-xs"
-                />
-              </div>
-
-              <div>
-                <label for="phoneInput" class="block text-[11px] font-mono uppercase tracking-wider text-slate-600 mb-1.5">
-                  Teléfono / WhatsApp
-                </label>
-                <input
-                  id="phoneInput"
-                  type="text"
-                  [(ngModel)]="phone"
-                  placeholder="+57 310 987 6543"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#0056FB] focus:outline-none transition-all font-mono text-xs"
-                />
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-slate-100">
-              <span class="block text-[11px] font-mono uppercase tracking-wider text-slate-600 mb-1.5">
-                Coordenadas Geográficas
-              </span>
-              <p class="text-[11px] text-slate-400 mb-3">
-                Arrastra el marcador en el mapa o haz clic en tu posición exacta para fijar las coordenadas.
-              </p>
-
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label for="latInput" class="block text-[10px] font-mono text-slate-500 mb-1">Latitud</label>
-                  <input
-                    id="latInput"
-                    type="number"
-                    step="0.000001"
-                    [(ngModel)]="latitude"
-                    (change)="onCoordinateChange()"
-                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-mono text-xs focus:bg-white focus:border-[#0056FB] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label for="lngInput" class="block text-[10px] font-mono text-slate-500 mb-1">Longitud</label>
-                  <input
-                    id="lngInput"
-                    type="number"
-                    step="0.000001"
-                    [(ngModel)]="longitude"
-                    (change)="onCoordinateChange()"
-                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-mono text-xs focus:bg-white focus:border-[#0056FB] focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- Google Maps Navigation Live Test -->
-            <div class="pt-3 border-t border-slate-100">
-              <a
-                [href]="getDirectionsUrl()"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="w-full py-2.5 px-3 rounded-xl bg-blue-50/70 hover:bg-blue-100/70 border border-blue-200 text-[#0056FB] font-mono text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
-              >
-                <span>🗺️</span>
-                <span>Probar "Cómo llegar" (Google Maps) ↗</span>
-              </a>
-              <span class="block text-[10px] text-slate-400 font-mono text-center mt-1.5">
-                Verifica cómo verán tus clientes la ruta en su GPS.
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Interactive Map (8 cols) -->
-        <div class="lg:col-span-8 p-4 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col">
-          <div class="flex items-center justify-between pb-3 px-2 border-b border-slate-100 mb-3">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-slate-900">Mapa de Ubicación</span>
-              <span class="text-[10px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
-                OpenStreetMap / Leaflet (Gratuito)
-              </span>
-            </div>
-            <div class="text-[11px] font-mono text-slate-500">
-              📍 Haz clic en el mapa para posicionar el pin
+            <div class="k-field">
+              <label class="k-label" for="ub-lng">Longitud</label>
+              <input id="ub-lng" name="ubLng" class="k-input min-w-0" type="number" step="0.000001" [(ngModel)]="longitude" (ngModelChange)="onCoordinateChange()" />
             </div>
           </div>
 
-          <!-- Map Canvas Container -->
-          <div
-            #mapContainer
-            class="w-full h-[460px] rounded-2xl overflow-hidden border border-slate-200 relative z-10"
-          ></div>
-        </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="k-btn k-btn--secondary" [disabled]="isDetecting()" (click)="detectCurrentLocation()">
+              <k-icon name="navigation" /> {{ isDetecting() ? 'Buscando…' : 'Usar mi ubicación' }}
+            </button>
+            <a class="k-btn k-btn--ghost" [href]="getDirectionsUrl()" target="_blank" rel="noopener noreferrer"><k-icon name="map" /> Ver en Google Maps</a>
+          </div>
+        </section>
+
+        <section class="relative overflow-hidden rounded-lg border border-line bg-surface-sunken" aria-label="Mapa para ubicar la sede">
+          <div #mapContainer class="relative z-0 h-[360px] w-full lg:h-[560px]"></div>
+          <p class="absolute bottom-3 left-3 z-[1000] m-0 flex items-center gap-2 rounded-md bg-surface-raised px-3 py-2 text-label shadow-sm">
+            <k-icon name="pin" [size]="16" /> Arrastra el pin hasta la entrada o toca el mapa
+          </p>
+        </section>
       </div>
     </div>
   `
 })
 export class ClubLocationManagerComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input({ required: true }) clubId!: string;
+  @Input() clubName = 'Mi club';
   @Input() initialAddress?: string | null;
   @Input() initialPhone?: string | null;
+  @Output() clubUpdated = new EventEmitter<{ name: string; logo_url: string | null }>();
 
   private readonly adminService = inject(ClubAdminService);
 
   @ViewChild('mapContainer') mapContainer!: ElementRef<HTMLDivElement>;
 
-  // Form Fields
+  name = '';
+  logoUrl = '';
+  readonly logoBroken = signal<boolean>(false);
+  readonly isUploadingLogo = signal<boolean>(false);
+  readonly logoError = signal<string>('');
   address = '';
   city = 'Pereira';
   phone = '';
   latitude = 4.8085;
   longitude = -75.7142;
 
-  // State Signals
   readonly isSaving = signal<boolean>(false);
   readonly isDetecting = signal<boolean>(false);
   readonly successMessage = signal<string>('');
   readonly errorMessage = signal<string>('');
 
+  onLogoPicked(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.logoError.set('');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      this.logoError.set('Sube una imagen PNG, JPG o WebP.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      this.logoError.set('La imagen pesa más de 2 MB. Sube una más liviana.');
+      return;
+    }
+    this.isUploadingLogo.set(true);
+    this.adminService.uploadLogo(this.clubId, file).subscribe({
+      next: (res) => {
+        this.isUploadingLogo.set(false);
+        this.logoUrl = res.logo_url;
+        this.logoBroken.set(false);
+        this.clubUpdated.emit({ name: this.name.trim() || this.clubName, logo_url: res.logo_url });
+        this.successMessage.set('Listo, ya cambiamos el logo del club.');
+      },
+      error: (err) => {
+        this.isUploadingLogo.set(false);
+        this.logoError.set(err.error?.detail || 'No pudimos subir el logo. Intenta de nuevo.');
+      }
+    });
+  }
+
+  removeLogo(): void {
+    this.logoUrl = '';
+    this.logoBroken.set(false);
+    this.logoError.set('');
+    this.successMessage.set('');
+  }
+
   private map?: L.Map;
   private marker?: L.Marker;
 
+  initialsOf(v: string): string {
+    return initials(v);
+  }
+
+  cityOptions(): string[] {
+    return CITIES.includes(this.city) || !this.city ? CITIES : [...CITIES, this.city];
+  }
+
   ngOnInit(): void {
+    if (this.clubName) this.name = this.clubName;
     if (this.initialAddress) this.address = this.initialAddress;
     if (this.initialPhone) this.phone = this.initialPhone;
     this.loadCurrentSettings();
   }
 
   ngAfterViewInit(): void {
-    setTimeout(() => {
-      this.initMap();
-    }, 150);
+    setTimeout(() => this.initMap(), 150);
   }
 
   ngOnDestroy(): void {
-    if (this.map) {
-      this.map.remove();
-    }
+    this.map?.remove();
   }
 
   private loadCurrentSettings(): void {
@@ -270,7 +226,8 @@ export class ClubLocationManagerComponent implements OnInit, AfterViewInit, OnDe
         if (settings.city) this.city = settings.city;
         if (settings.address) this.address = settings.address;
         if (settings.phone) this.phone = settings.phone;
-
+        if (settings.name) this.name = settings.name;
+        this.logoUrl = settings.logo_url || '';
         if (this.map && this.marker) {
           const latLng = L.latLng(this.latitude, this.longitude);
           this.marker.setLatLng(latLng);
@@ -278,88 +235,48 @@ export class ClubLocationManagerComponent implements OnInit, AfterViewInit, OnDe
         }
       },
       error: () => {
-        // Fallback to Pereira defaults
+        // Se queda con los valores de Pereira.
       }
     });
   }
 
+  /** Pin con el nombre del club, igual al del directorio. */
+  private buildPin(): L.DivIcon {
+    const wrap = document.createElement('div');
+    const label = document.createElement('span');
+    label.className = 'k-pin__label';
+    label.textContent = this.clubName;
+    const dot = document.createElement('span');
+    dot.className = 'k-pin__dot';
+    wrap.append(label, dot);
+    return L.divIcon({ className: 'k-pin', html: wrap, iconSize: [0, 0], iconAnchor: [0, 0] });
+  }
+
   private initMap(): void {
     if (!this.mapContainer?.nativeElement) return;
+    const lat = this.latitude || 4.8085;
+    const lng = this.longitude || -75.7142;
 
-    const initialLat = this.latitude || 4.8085;
-    const initialLng = this.longitude || -75.7142;
-
-    this.map = L.map(this.mapContainer.nativeElement, {
-      center: [initialLat, initialLng],
-      zoom: 14,
-      zoomControl: true
-    });
-
-    // OpenStreetMap 100% Free Tile Layer
+    this.map = L.map(this.mapContainer.nativeElement, { center: [lat, lng], zoom: 15, zoomControl: true });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19
     }).addTo(this.map);
 
-    // Modern Custom Marker Pin
-    const markerIcon = L.divIcon({
-      className: 'custom-map-pin',
-      html: `
-        <div style="
-          width: 36px;
-          height: 36px;
-          border-radius: 50% 50% 50% 0;
-          background: #0056FB;
-          transform: rotate(-45deg);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-shadow: 0 10px 25px rgba(0, 86, 251, 0.45);
-          border: 2.5px solid white;
-          cursor: grab;
-        ">
-          <div style="transform: rotate(45deg); color: white; font-size: 15px;">🎾</div>
-        </div>
-      `,
-      iconSize: [36, 36],
-      iconAnchor: [18, 36],
-      popupAnchor: [0, -36]
-    });
-
-    this.marker = L.marker([initialLat, initialLng], {
-      draggable: true,
-      icon: markerIcon
-    }).addTo(this.map);
-
-    this.marker.bindPopup(`
-      <div style="padding: 10px 14px; font-family: sans-serif;">
-        <strong style="color: #0F172A; font-size: 13px;">Ubicación de tu Sede</strong>
-        <p style="color: #64748B; font-size: 11px; margin: 4px 0 0 0;">Arrastra este pin o haz clic en el mapa para ajustar.</p>
-      </div>
-    `);
-
-    // Event: Dragging marker
+    this.marker = L.marker([lat, lng], { draggable: true, icon: this.buildPin(), title: 'Ubicación del club' }).addTo(this.map);
     this.marker.on('dragend', () => {
-      if (this.marker) {
-        const latLng = this.marker.getLatLng();
-        this.latitude = Number(latLng.lat.toFixed(6));
-        this.longitude = Number(latLng.lng.toFixed(6));
-      }
+      if (!this.marker) return;
+      const p = this.marker.getLatLng();
+      this.latitude = Number(p.lat.toFixed(6));
+      this.longitude = Number(p.lng.toFixed(6));
     });
-
-    // Event: Clicking on map places marker
     this.map.on('click', (e: L.LeafletMouseEvent) => {
       this.latitude = Number(e.latlng.lat.toFixed(6));
       this.longitude = Number(e.latlng.lng.toFixed(6));
-      if (this.marker) {
-        this.marker.setLatLng(e.latlng);
-      }
+      this.marker?.setLatLng(e.latlng);
     });
 
-    // Ensure proper size rendering
-    setTimeout(() => {
-      this.map?.invalidateSize();
-    }, 200);
+    setTimeout(() => this.map?.invalidateSize(), 200);
   }
 
   onCoordinateChange(): void {
@@ -372,22 +289,22 @@ export class ClubLocationManagerComponent implements OnInit, AfterViewInit, OnDe
 
   detectCurrentLocation(): void {
     if (!navigator.geolocation) {
-      this.errorMessage.set('Tu navegador no soporta geolocalización GPS.');
+      this.errorMessage.set('Tu navegador no permite usar la ubicación del dispositivo.');
       return;
     }
-
     this.isDetecting.set(true);
+    this.errorMessage.set('');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         this.isDetecting.set(false);
         this.latitude = Number(pos.coords.latitude.toFixed(6));
         this.longitude = Number(pos.coords.longitude.toFixed(6));
         this.onCoordinateChange();
-        this.successMessage.set('Ubicación GPS detectada correctamente.');
+        this.successMessage.set('Tomamos tu ubicación actual. Si no es la entrada del club, mueve el pin y guarda.');
       },
       (err) => {
         this.isDetecting.set(false);
-        this.errorMessage.set(`No se pudo obtener la ubicación GPS: ${err.message}`);
+        this.errorMessage.set(`No pudimos obtener tu ubicación: ${err.message}`);
       },
       { timeout: 10000, enableHighAccuracy: true }
     );
@@ -399,6 +316,10 @@ export class ClubLocationManagerComponent implements OnInit, AfterViewInit, OnDe
 
   saveLocation(): void {
     if (!this.clubId) return;
+    if (this.name.trim().length < 2) {
+      this.errorMessage.set('Escribe el nombre del club (mínimo 2 letras).');
+      return;
+    }
     this.isSaving.set(true);
     this.successMessage.set('');
     this.errorMessage.set('');
@@ -409,16 +330,19 @@ export class ClubLocationManagerComponent implements OnInit, AfterViewInit, OnDe
         longitude: this.longitude,
         city: this.city || 'Pereira',
         address: this.address,
-        phone: this.phone
+        phone: this.phone,
+        name: this.name.trim(),
+        logo_url: this.logoUrl.trim()
       })
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving.set(false);
-          this.successMessage.set('¡Ubicación y datos de sede guardados con éxito!');
+          this.clubUpdated.emit({ name: res.name || this.name.trim(), logo_url: res.logo_url ?? null });
+          this.successMessage.set('Guardamos los datos del club y la ubicación.');
         },
         error: (err) => {
           this.isSaving.set(false);
-          this.errorMessage.set(err.error?.detail || 'Error al guardar la ubicación.');
+          this.errorMessage.set(err.error?.detail || 'No pudimos guardar la ubicación. Intenta de nuevo.');
         }
       });
   }

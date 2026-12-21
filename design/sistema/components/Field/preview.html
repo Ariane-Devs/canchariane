@@ -1,0 +1,11 @@
+<!-- @dsCard group="Formularios" height=260 -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Campos</title></head>
+<body style="margin:0;padding:24px;background:var(--surface)">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:720px">
+<div class="k-field"><label class="k-label" for="n">Nombre</label><input class="k-input" id="n" value="Juliana Vélez"></div>
+<div class="k-field"><label class="k-label" for="c">Celular</label><input class="k-input k-num" id="c" inputmode="tel" placeholder="300 123 4567"><span class="k-help">Te escribimos por WhatsApp si algo cambia.</span></div>
+<div class="k-field"><label class="k-label" for="e">Correo</label><input class="k-input" id="e" value="juliana@correo" aria-invalid="true" aria-describedby="ee"><span class="k-error" id="ee"><svg class="k-icon" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 8v4M12 16h.01"/></svg>Revisa el correo: le falta el dominio.</span></div>
+<div class="k-field"><label class="k-label" for="code">Código de reserva</label><input class="k-input k-num" id="code" value="CAN-7K4M2P" style="text-transform:uppercase;letter-spacing:.04em"></div>
+</div>
+</body></html>

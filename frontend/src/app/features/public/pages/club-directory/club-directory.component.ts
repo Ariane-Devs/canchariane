@@ -1,455 +1,335 @@
 import {
-  Component,
-  OnInit,
-  OnDestroy,
   AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
   ElementRef,
+  HostListener,
+  OnDestroy,
+  OnInit,
   ViewChild,
-  signal,
   computed,
+  effect,
   inject,
-  ChangeDetectionStrategy
+  signal,
+  untracked
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import { PublicBookingService } from '../../services/public-booking.service';
 import { PublicClubSummary } from '../../models/public.models';
+import {
+  SportCategory,
+  sportCategory,
+  sportCategoryIcon,
+  sportCategoryLabel,
+  sportLabel
+} from '../../../../shared/sports';
+import { IconName } from '../../../../shared/ui/icons';
+import { KIconComponent } from '../../../../shared/ui/k-icon.component';
+import { KLogoComponent } from '../../../../shared/ui/k-logo.component';
 
 type ViewMode = 'list' | 'map';
+const ALL_CITIES = 'all';
+
+interface CityOption {
+  key: string;
+  label: string;
+}
+
+interface SportChip {
+  label: string;
+  icon: IconName;
+}
+
+/** Vista inicial del mapa mientras no hay clubes con coordenadas. */
+const DEFAULT_CENTER: [number, number] = [4.8133, -75.6961];
+const DEFAULT_ZOOM = 12;
+
+const cityKey = (city: string | null | undefined): string => (city ?? '').trim().toLowerCase();
+
+const CATEGORY_ORDER: SportCategory[] = ['futbol', 'padel', 'tenis', 'pickleball', 'baloncesto', 'voleibol', 'squash', 'otro'];
 
 @Component({
   selector: 'app-club-directory',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [RouterLink, KIconComponent, KLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
   template: `
-    <div class="min-h-screen bg-white text-slate-900 flex flex-col justify-between selection:bg-[#0056FB] selection:text-white font-sans antialiased">
-      
-      <!-- TOP NAVIGATION BAR (Nubank Clean / Minimalist) -->
-      <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          
-          <!-- Logo & Brand -->
-          <a routerLink="/" class="flex items-center gap-2.5 active:opacity-80 transition-opacity">
-            <img src="logo-mark.svg" alt="Canchariane" class="w-8 h-8 rounded-xl" />
-            <div class="flex flex-col">
-              <span class="font-bold text-base tracking-tight text-slate-900 leading-none">Canchariane</span>
-              <span class="text-[11px] text-slate-400 font-medium">Reservas deportivas</span>
-            </div>
+    <div class="flex min-h-screen flex-col bg-surface text-ink">
+      <!-- Encabezado -->
+      <header class="border-b border-line bg-surface-raised">
+        <div class="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between px-4 md:px-8">
+          <a routerLink="/" aria-label="Kancha, inicio" class="rounded-md focus-visible:outline-3 focus-visible:outline-brand-600">
+            <k-logo />
           </a>
-
-          <!-- Right Action Pills -->
-          <div class="flex items-center gap-2">
-            <a
-              routerLink="/lookup"
-              class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-xl hover:bg-slate-50 transition-colors flex items-center gap-1.5"
-            >
-              <span>🔍</span>
-              <span class="hidden sm:inline">Consultar</span>
-              <span class="sm:hidden">Buscar</span>
-            </a>
-
-            <a
-              routerLink="/auth/login"
-              class="text-xs font-semibold text-[#0056FB] bg-blue-50/70 hover:bg-blue-100/70 px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5"
-            >
-              <span>Acceso Clubes</span>
-              <span class="text-[10px]">➔</span>
-            </a>
-          </div>
+          <nav aria-label="Principal" class="flex items-center gap-2">
+            <a routerLink="/lookup" class="k-btn k-btn--ghost">Consultar reserva</a>
+          </nav>
         </div>
       </header>
 
-      <!-- MAIN CONTENT -->
-      <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 w-full flex-1">
-        
-        <!-- HEADER TITLE & MUNICIPALITY SELECTOR -->
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-          <div>
-            <div class="flex items-center gap-2 mb-1">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span class="text-xs font-medium text-slate-500">Disponibilidad en vivo</span>
-            </div>
-            
-            <div class="flex items-baseline gap-2 flex-wrap">
-              <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                Canchas en
-              </h1>
-              
-              <!-- Subtle City Dropdown Trigger (Nubank selector style) -->
-              <div class="relative inline-block">
-                <select
-                  [ngModel]="selectedCity()"
-                  (ngModelChange)="selectCity($event)"
-                  aria-label="Seleccionar ciudad o municipio"
-                  class="appearance-none bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-xl sm:text-2xl tracking-tight pl-3 pr-8 py-1 rounded-xl cursor-pointer border-none focus:outline-none focus:ring-2 focus:ring-[#0056FB] transition-colors"
-                >
-                  <option value="all">Todo Risaralda</option>
-                  <option value="pereira">Pereira</option>
-                  <option value="dosquebradas">Dosquebradas</option>
-                  <option value="santa_rosa">Santa Rosa de Cabal</option>
-                </select>
-                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500 text-xs">▼</span>
-              </div>
-            </div>
-          </div>
+      <main class="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-3 px-4 py-4 md:gap-4 md:px-8 md:py-7">
+        <!-- Título y búsqueda -->
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <h1 class="m-0 font-display text-display-lg uppercase md:text-display-xl">
+            Canchas en
+            <span class="text-brand-600">{{ cityLabel() }}</span>
+          </h1>
 
-          <!-- Desktop View Switcher (List vs Map) -->
-          <div class="hidden md:flex items-center bg-slate-100 p-1 rounded-2xl">
-            <button
-              type="button"
-              (click)="setViewMode('list')"
-              [class.bg-white]="viewMode() === 'list'"
-              [class.text-slate-900]="viewMode() === 'list'"
-              [class.shadow-xs]="viewMode() === 'list'"
-              [class.text-slate-500]="viewMode() !== 'list'"
-              class="px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5"
-            >
-              <span>📋</span>
-              <span>Lista</span>
-            </button>
-            <button
-              type="button"
-              (click)="setViewMode('map')"
-              [class.bg-white]="viewMode() === 'map'"
-              [class.text-slate-900]="viewMode() === 'map'"
-              [class.shadow-xs]="viewMode() === 'map'"
-              [class.text-slate-500]="viewMode() !== 'map'"
-              class="px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5"
-            >
-              <span>🗺️</span>
-              <span>Mapa</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- SEARCH INPUT & QUICK SPORT FILTER PILLS (Thumb-friendly Nubank Feed) -->
-        <div class="space-y-3 mb-6">
-          
-          <!-- Compact Search Bar -->
-          <div class="relative">
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+          <label class="k-input flex h-12 items-center gap-2 text-ink-muted focus-within:outline-3 focus-within:outline-brand-600 lg:w-[380px]">
+            <k-icon name="search" />
             <input
-              type="text"
-              [ngModel]="searchQuery()"
-              (ngModelChange)="searchQuery.set($event)"
-              placeholder="Buscar por club, sector o dirección..."
-              class="w-full pl-10 pr-9 py-2.5 bg-slate-50 hover:bg-slate-100/70 focus:bg-white text-sm text-slate-900 placeholder:text-slate-400 rounded-2xl border border-slate-200/80 focus:border-[#0056FB] focus:outline-none focus:ring-1 focus:ring-[#0056FB] transition-all"
+              type="search"
+              class="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-muted"
+              placeholder="Busca club, sector o dirección"
+              aria-label="Buscar club, sector o dirección"
+              [value]="searchQuery()"
+              (input)="searchQuery.set($any($event.target).value)"
             />
-            @if (searchQuery()) {
-              <button
-                type="button"
-                (click)="searchQuery.set('')"
-                class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs p-1"
-              >
-                ✕
-              </button>
-            }
-          </div>
-
-          <!-- Sport Pills (Horizontal swipe on mobile) -->
-          <div class="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
-            <button
-              type="button"
-              (click)="selectedSport.set('all')"
-              [class.bg-[#0056FB]]="selectedSport() === 'all'"
-              [class.text-white]="selectedSport() === 'all'"
-              [class.bg-slate-100]="selectedSport() !== 'all'"
-              [class.text-slate-700]="selectedSport() !== 'all'"
-              class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors"
-            >
-              Todos ({{ clubs().length }})
-            </button>
-
-            <button
-              type="button"
-              (click)="selectedSport.set('padel')"
-              [class.bg-[#0056FB]]="selectedSport() === 'padel'"
-              [class.text-white]="selectedSport() === 'padel'"
-              [class.bg-slate-100]="selectedSport() !== 'padel'"
-              [class.text-slate-700]="selectedSport() !== 'padel'"
-              class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors flex items-center gap-1.5"
-            >
-              <span>🎾</span>
-              <span>Pádel</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="selectedSport.set('futbol')"
-              [class.bg-[#0056FB]]="selectedSport() === 'futbol'"
-              [class.text-white]="selectedSport() === 'futbol'"
-              [class.bg-slate-100]="selectedSport() !== 'futbol'"
-              [class.text-slate-700]="selectedSport() !== 'futbol'"
-              class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors flex items-center gap-1.5"
-            >
-              <span>⚽</span>
-              <span>Fútbol</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="selectedSport.set('tennis')"
-              [class.bg-[#0056FB]]="selectedSport() === 'tennis'"
-              [class.text-white]="selectedSport() === 'tennis'"
-              [class.bg-slate-100]="selectedSport() !== 'tennis'"
-              [class.text-slate-700]="selectedSport() !== 'tennis'"
-              class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors flex items-center gap-1.5"
-            >
-              <span>🎾</span>
-              <span>Tenis</span>
-            </button>
-          </div>
+          </label>
         </div>
 
-        <!-- LOADING STATE -->
-        @if (isLoading()) {
-          <div class="py-24 text-center space-y-3">
-            <div class="w-8 h-8 border-2 border-[#0056FB] border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <p class="text-xs font-medium text-slate-400">Buscando canchas disponibles...</p>
-          </div>
-        } @else {
-
-          <!-- EMPTY STATE -->
-          @if (filteredClubs().length === 0) {
-            <div class="py-16 px-4 text-center max-w-sm mx-auto space-y-3">
-              <span class="text-3xl">🏟️</span>
-              <h3 class="text-base font-bold text-slate-900">No encontramos canchas con esos filtros</h3>
-              <p class="text-xs text-slate-500">Prueba cambiando la búsqueda o seleccionando "Todos" los deportes.</p>
-              <button
-                type="button"
-                (click)="resetFilters()"
-                class="px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-slate-800 transition-colors"
-              >
-                Restablecer filtros
-              </button>
-            </div>
-          } @else {
-
-            <!-- VIEW MODE: LIST -->
-            @if (viewMode() === 'list') {
-              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                @for (club of filteredClubs(); track club.id) {
-                  <div class="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 p-4 transition-all duration-200 flex flex-col justify-between shadow-xs">
-                    <div>
-                      <!-- Card Header -->
-                      <div class="flex items-start gap-3 mb-3">
-                        @if (club.logo_url) {
-                          <img [src]="club.logo_url" [alt]="club.name" class="w-12 h-12 rounded-xl object-cover border border-slate-100 shrink-0" />
-                        } @else {
-                          <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-xl shrink-0">
-                            🏟️
-                          </div>
-                        }
-
-                        <div class="min-w-0 flex-1">
-                          <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
-                              Abierto
-                            </span>
-                            <span class="text-[11px] text-slate-400 truncate">• {{ club.city || 'Pereira' }}</span>
-                          </div>
-                          <h2 class="text-base font-bold text-slate-900 truncate mt-0.5">
-                            {{ club.name }}
-                          </h2>
-                        </div>
-                      </div>
-
-                      <!-- Sport Tags -->
-                      <div class="flex flex-wrap gap-1 mb-3">
-                        @for (sport of club.sports || []; track sport) {
-                          <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium capitalize">
-                            {{ getSportEmoji(sport) }} {{ sport }}
-                          </span>
-                        }
-                      </div>
-
-                      <!-- Address -->
-                      <p class="text-xs text-slate-500 line-clamp-1 mb-4 flex items-center gap-1">
-                        <span>📍</span>
-                        <span>{{ club.address || 'Pereira, Risaralda' }}</span>
-                      </p>
-                    </div>
-
-                    <!-- Bottom Actions (Thumb-friendly) -->
-                    <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
-                      <a
-                        [href]="getDirectionsUrl(club)"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition-colors flex items-center justify-center gap-1"
-                        title="Cómo llegar"
-                      >
-                        <span>🧭</span>
-                        <span class="hidden sm:inline">Mapa</span>
-                      </a>
-
-                      <a
-                        [routerLink]="['/c', club.slug]"
-                        class="flex-1 py-2.5 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] active:scale-[0.98] text-white text-xs font-bold text-center transition-all shadow-xs flex items-center justify-center gap-1.5"
-                      >
-                        <span>Reservar Cancha</span>
-                        <span class="text-xs">➔</span>
-                      </a>
-                    </div>
-                  </div>
-                }
-              </div>
-            }
-
-            <!-- VIEW MODE: MAP -->
-            @if (viewMode() === 'map') {
-              <div class="flex flex-col lg:grid lg:grid-cols-12 gap-4">
-                
-                <!-- Interactive Leaflet Map Container -->
-                <div class="lg:col-span-8 bg-slate-100 rounded-2xl overflow-hidden border border-slate-200/80 relative shadow-xs">
-                  <div class="w-full h-[360px] sm:h-[460px] lg:h-[580px]">
-                    <div #mapContainer class="w-full h-full z-10"></div>
-                  </div>
-
-                  <!-- Center on Pereira Button -->
-                  <button
-                    type="button"
-                    (click)="centerOnPereira()"
-                    class="absolute top-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-white/95 text-slate-700 text-xs font-semibold shadow-xs border border-slate-200 transition-colors flex items-center gap-1 active:scale-95"
-                  >
-                    <span>📍</span>
-                    <span>Centrar</span>
-                  </button>
-                </div>
-
-                <!-- Clubs Sidebar (Desktop) / Horizontal Swipe (Mobile) -->
-                <div class="lg:col-span-4">
-                  
-                  <!-- Desktop Vertical Sidebar -->
-                  <div class="hidden lg:block space-y-2.5 max-h-[580px] overflow-y-auto pr-1">
-                    <div class="text-xs font-medium text-slate-500 px-1 mb-1">
-                      {{ filteredClubs().length }} canchas disponibles
-                    </div>
-
-                    @for (club of filteredClubs(); track club.id) {
-                      <div
-                        (click)="focusClubOnMap(club)"
-                        class="p-3.5 bg-white rounded-2xl border transition-all duration-150 cursor-pointer"
-                        [ngClass]="selectedMapClub()?.id === club.id
-                          ? 'border-[#0056FB] bg-blue-50/40 ring-1 ring-[#0056FB]'
-                          : 'border-slate-200/80 hover:border-slate-300'"
-                      >
-                        <div class="flex items-start justify-between gap-2 mb-1">
-                          <h4 class="text-sm font-bold text-slate-900 leading-snug">
-                            {{ club.name }}
-                          </h4>
-                          <span class="text-[10px] text-slate-400 font-medium shrink-0">{{ club.city || 'Pereira' }}</span>
-                        </div>
-
-                        <p class="text-xs text-slate-500 line-clamp-1 mb-3">
-                          📍 {{ club.address || 'Pereira, Risaralda' }}
-                        </p>
-
-                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                          <div class="flex gap-1 items-center">
-                            @for (sport of club.sports || []; track sport) {
-                              <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded-md">
-                                {{ getSportEmoji(sport) }}
-                              </span>
-                            }
-                          </div>
-
-                          <a
-                            [routerLink]="['/c', club.slug]"
-                            (click)="$event.stopPropagation()"
-                            class="px-3 py-1.5 bg-[#0056FB] hover:bg-[#0048d6] text-white rounded-xl text-xs font-bold transition-colors"
-                          >
-                            Reservar ➔
-                          </a>
-                        </div>
-                      </div>
-                    }
-                  </div>
-
-                  <!-- Mobile Horizontal Snap Carousel -->
-                  <div class="block lg:hidden mt-2">
-                    <div class="text-xs font-medium text-slate-500 mb-2 px-1">
-                      Toca un club para ubicarlo en el mapa:
-                    </div>
-
-                    <div class="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-none snap-x">
-                      @for (club of filteredClubs(); track club.id) {
-                        <div
-                          (click)="focusClubOnMap(club)"
-                          class="min-w-[260px] max-w-[280px] p-3.5 bg-white rounded-2xl border shrink-0 snap-start transition-all"
-                          [ngClass]="selectedMapClub()?.id === club.id
-                            ? 'border-[#0056FB] bg-blue-50/40 ring-1 ring-[#0056FB]'
-                            : 'border-slate-200/80'"
-                        >
-                          <div class="flex items-start justify-between gap-2 mb-1">
-                            <h4 class="text-sm font-bold text-slate-900 truncate">
-                              {{ club.name }}
-                            </h4>
-                            <span class="text-[10px] text-slate-400 shrink-0">{{ club.city || 'Pereira' }}</span>
-                          </div>
-
-                          <p class="text-xs text-slate-500 truncate mb-3">
-                            📍 {{ club.address || 'Pereira, Risaralda' }}
-                          </p>
-
-                          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                            <div class="flex gap-1 items-center">
-                              @for (sport of club.sports || []; track sport) {
-                                <span class="text-xs bg-slate-100 px-1.5 py-0.5 rounded-md">
-                                  {{ getSportEmoji(sport) }}
-                                </span>
-                              }
-                            </div>
-
-                            <a
-                              [routerLink]="['/c', club.slug]"
-                              (click)="$event.stopPropagation()"
-                              class="px-3 py-1.5 bg-[#0056FB] text-white rounded-xl text-xs font-bold"
-                            >
-                              Reservar ➔
-                            </a>
-                          </div>
-                        </div>
-                      }
-                    </div>
-                  </div>
-                </div>
-              </div>
-            }
+        <!-- Ciudad: las opciones salen de las ciudades de los clubes -->
+        @if (cityOptions().length > 2) {
+        <div role="group" aria-label="Ciudad" class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+          @for (city of cityOptions(); track city.key) {
+            <button
+              type="button"
+              class="inline-flex min-h-10 lg:min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-body-strong"
+              [class]="selectedCity() === city.key ? 'bg-brand-600 text-on-brand' : 'border border-line bg-surface-raised'"
+              [attr.aria-pressed]="selectedCity() === city.key"
+              (click)="selectCity(city.key)"
+            >
+              @if (selectedCity() === city.key) {
+                <k-icon name="check" [size]="16" [strokeWidth]="3" />
+              }
+              {{ city.label }}
+            </button>
           }
+        </div>
         }
 
-        <!-- FAQ SECTION (Clean Accordion) -->
-        <section class="mt-14 pt-10 border-t border-slate-100 max-w-2xl mx-auto">
-          <div class="text-center mb-6">
-            <h3 class="text-lg font-bold text-slate-900">
-              Preguntas frecuentes
-            </h3>
-            <p class="text-xs text-slate-500 mt-1">
-              Todo lo que necesitas saber para reservar en Pereira y Risaralda.
-            </p>
+        <!-- Deportes -->
+        @if (availableCategories().length > 0) {
+          <div role="group" aria-label="Deporte" class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+            <button
+              type="button"
+              class="inline-flex min-h-10 lg:min-h-11 shrink-0 items-center rounded-full px-4 text-body-strong"
+              [class]="selectedSport() === 'all' ? 'bg-ink text-surface-raised' : 'border border-line bg-surface-raised'"
+              [attr.aria-pressed]="selectedSport() === 'all'"
+              (click)="selectedSport.set('all')"
+            >
+              Todos
+            </button>
+            @for (category of availableCategories(); track category) {
+              <button
+                type="button"
+                class="inline-flex min-h-10 lg:min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-body-strong"
+                [class]="selectedSport() === category ? 'bg-ink text-surface-raised' : 'border border-line bg-surface-raised'"
+                [attr.aria-pressed]="selectedSport() === category"
+                (click)="selectedSport.set(category)"
+              >
+                <k-icon [name]="categoryIcon(category)" [size]="16" />
+                {{ categoryLabel(category) }}
+              </button>
+            }
           </div>
+        }
 
-          <div class="space-y-2">
+        <!-- Conteo y vista (celular) -->
+        <div class="flex items-center justify-between gap-3">
+          <p class="m-0 text-body text-ink-muted" aria-live="polite">
+            @if (isLoading()) {
+              Buscando clubes…
+            } @else if (!hasError()) {
+              {{ clubCountLabel() }}
+            }
+          </p>
+          <div role="tablist" aria-label="Vista" class="flex rounded-full bg-surface-sunken p-[3px] lg:hidden">
+            <button
+              type="button"
+              role="tab"
+              class="inline-flex min-h-10 lg:min-h-11 items-center gap-1.5 rounded-full px-4 text-label"
+              [class]="viewMode() === 'list' ? 'bg-surface-raised' : 'text-ink-muted'"
+              [attr.aria-selected]="viewMode() === 'list'"
+              (click)="setViewMode('list')"
+            >
+              <k-icon name="list" [size]="16" /> Lista
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="inline-flex min-h-10 lg:min-h-11 items-center gap-1.5 rounded-full px-4 text-label"
+              [class]="viewMode() === 'map' ? 'bg-surface-raised' : 'text-ink-muted'"
+              [attr.aria-selected]="viewMode() === 'map'"
+              (click)="setViewMode('map')"
+            >
+              <k-icon name="map" [size]="16" /> Mapa
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-3 lg:gap-4 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
+          <!-- Lista de clubes -->
+          <section aria-label="Clubes" class="lg:block" [class.hidden]="viewMode() === 'map'">
+            <div class="flex flex-col gap-3">
+              @if (isLoading()) {
+                <div role="status" class="flex items-center gap-2 text-body text-ink-muted">
+                  <k-icon name="refresh" [size]="18" /> Buscando clubes…
+                </div>
+                @for (n of skeletons; track n) {
+                  <div class="k-club" aria-hidden="true">
+                    <div class="k-club__head">
+                      <div class="size-12 shrink-0 animate-pulse rounded-md bg-surface-sunken"></div>
+                      <div class="flex flex-1 flex-col gap-2">
+                        <div class="h-5 w-3/4 animate-pulse rounded-md bg-surface-sunken"></div>
+                        <div class="h-4 w-1/2 animate-pulse rounded-md bg-surface-sunken"></div>
+                      </div>
+                    </div>
+                    <div class="h-7 w-2/3 animate-pulse rounded-full bg-surface-sunken"></div>
+                    <div class="h-11 animate-pulse rounded-md bg-surface-sunken"></div>
+                  </div>
+                }
+              } @else if (hasError()) {
+                <div class="k-club items-center gap-3 py-4 lg:py-10 text-center">
+                  <span class="flex size-14 items-center justify-center rounded-full bg-cancelada-bg text-cancelada-fg">
+                    <k-icon name="wifi-off" [size]="28" />
+                  </span>
+                  <h2 class="m-0 text-title font-bold">No pudimos cargar los clubes</h2>
+                  <p class="m-0 max-w-[250px] text-body text-ink-muted">Revisa tu conexión e inténtalo de nuevo.</p>
+                  <button type="button" class="k-btn k-btn--brand w-full" (click)="loadClubs()">
+                    <k-icon name="refresh" /> Reintentar
+                  </button>
+                </div>
+              } @else if (filteredClubs().length === 0) {
+                <div class="k-club items-center gap-3 py-4 lg:py-10 text-center">
+                  <span class="flex size-14 items-center justify-center rounded-full bg-surface-sunken text-ink-muted">
+                    <k-icon name="search" [size]="28" />
+                  </span>
+                  <h2 class="m-0 text-title font-bold">{{ emptyTitle() }}</h2>
+                  <p class="m-0 max-w-[250px] text-body text-ink-muted">Prueba con otro filtro o busca en todas las ciudades.</p>
+                  @if (selectedSport() !== 'all') {
+                    <button type="button" class="k-btn k-btn--secondary w-full" (click)="selectedSport.set('all')">
+                      Ver todos los deportes
+                    </button>
+                  }
+                  @if (searchQuery().trim()) {
+                    <button type="button" class="k-btn k-btn--secondary w-full" (click)="searchQuery.set('')">
+                      Borrar búsqueda
+                    </button>
+                  }
+                  @if (selectedCity() !== allCities) {
+                    <button type="button" class="k-btn k-btn--ghost" (click)="selectCity(allCities)">
+                      Buscar en todas las ciudades
+                    </button>
+                  }
+                </div>
+              } @else {
+                @for (club of filteredClubs(); track club.id) {
+                  <article class="k-club relative gap-2! p-3!" [class]="selectedClub()?.id === club.id ? 'border-brand-600! ring-1 ring-brand-600' : ''">
+                    <div class="flex items-center gap-3">
+                      @if (club.logo_url) {
+                        <img [src]="club.logo_url" [alt]="'Logo de ' + club.name" class="size-11 shrink-0 rounded-md object-cover" />
+                      } @else {
+                        <div class="flex size-11 shrink-0 items-center justify-center rounded-md bg-ink text-label font-bold text-surface-raised" aria-hidden="true">{{ initials(club.name) }}</div>
+                      }
+                      <div class="flex min-w-0 flex-1 flex-col">
+                        <h3 class="m-0 truncate text-body-lg font-semibold">{{ club.name }}</h3>
+                        @if (clubPlace(club)) {
+                          <span class="k-club__meta truncate">{{ clubPlace(club) }}</span>
+                        }
+                      </div>
+                      <button
+                        type="button"
+                        class="k-btn k-btn--ghost k-btn--icon shrink-0 text-ink-muted"
+                        [attr.aria-label]="'Ver ' + club.name + ' en el mapa'"
+                        (click)="showOnMap(club)"
+                      >
+                        <k-icon name="pin" />
+                      </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      @if (clubSports(club).length > 0) {
+                        <ul class="k-club__sports m-0 min-w-0 list-none p-0" aria-label="Deportes">
+                          @for (sport of clubSports(club); track sport.label) {
+                            <li class="k-chip"><k-icon [name]="sport.icon" [size]="15" /> {{ sport.label }}</li>
+                          }
+                        </ul>
+                      }
+                      <a [routerLink]="['/c', club.slug]" class="k-btn k-btn--brand ml-auto">Ver horarios <k-icon name="arrow-right" [size]="18" /></a>
+                    </div>
+                  </article>
+                }
+              }
+            </div>
+          </section>
+
+          <!-- Mapa -->
+          <section aria-label="Mapa de clubes" class="relative lg:block" [class.hidden]="viewMode() === 'list'">
+            <div
+              class="relative h-[420px] overflow-hidden rounded-lg border border-line bg-surface-sunken lg:h-[560px]"
+            >
+              <div #mapContainer class="absolute inset-0 z-0"></div>
+
+              <div class="absolute right-3 top-3 z-[1000] flex flex-col gap-2">
+                <button type="button" class="k-btn k-btn--secondary k-btn--icon shadow-sm" aria-label="Acercar mapa" (click)="zoom(1)">
+                  <k-icon name="plus" />
+                </button>
+                <button type="button" class="k-btn k-btn--secondary k-btn--icon shadow-sm" aria-label="Alejar mapa" (click)="zoom(-1)">
+                  <k-icon name="minus" />
+                </button>
+              </div>
+
+              @if (selectedClub(); as club) {
+                <div class="k-club absolute inset-x-3 bottom-3 z-[1000] shadow-md" role="region" [attr.aria-label]="club.name">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h3 class="k-club__name">{{ club.name }}</h3>
+                      @if (clubPlace(club)) {
+                        <span class="k-club__meta block truncate">{{ clubPlace(club) }}</span>
+                      }
+                    </div>
+                    <button
+                      type="button"
+                      class="k-btn k-btn--ghost k-btn--icon -mr-2 -mt-2 text-ink-muted"
+                      aria-label="Cerrar detalle del club"
+                      (click)="selectedMapClub.set(null)"
+                    >
+                      <k-icon name="close" />
+                    </button>
+                  </div>
+                  <div class="flex gap-2">
+                    <a [href]="directionsUrl(club)" target="_blank" rel="noopener noreferrer" class="k-btn k-btn--secondary">
+                      <k-icon name="navigation" [size]="18" /> Cómo llegar
+                    </a>
+                    <a [routerLink]="['/c', club.slug]" class="k-btn k-btn--primary flex-1">Ver horarios</a>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+
+        <!-- Preguntas frecuentes -->
+        <section class="mx-auto mt-10 w-full max-w-2xl" aria-labelledby="faq-title">
+          <h2 id="faq-title" class="mb-3 lg:mb-4 text-center font-display text-display-md uppercase">Preguntas frecuentes</h2>
+          <div class="flex flex-col gap-2">
             @for (faq of faqs; track faq.id) {
-              <div class="bg-slate-50/70 rounded-xl border border-slate-100 overflow-hidden">
+              <div class="overflow-hidden rounded-lg border border-line bg-surface-raised">
                 <button
                   type="button"
+                  class="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left text-body-strong"
+                  [attr.aria-expanded]="expandedFaq() === faq.id"
+                  [attr.aria-controls]="'faq-' + faq.id"
                   (click)="toggleFaq(faq.id)"
-                  class="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-slate-100/60 transition-colors"
                 >
-                  <span class="text-xs sm:text-sm font-semibold text-slate-900">{{ faq.question }}</span>
-                  <span class="text-slate-400 text-xs shrink-0 transition-transform duration-200" [class.rotate-180]="expandedFaq() === faq.id">
-                    ▼
-                  </span>
+                  {{ faq.question }}
+                  <k-icon [name]="expandedFaq() === faq.id ? 'chevron-up' : 'chevron-down'" />
                 </button>
                 @if (expandedFaq() === faq.id) {
-                  <div class="px-4 pb-3 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-2.5">
-                    {{ faq.answer }}
-                  </div>
+                  <p [id]="'faq-' + faq.id" class="m-0 border-t border-line-subtle px-4 py-3 text-body text-ink-muted">{{ faq.answer }}</p>
                 }
               </div>
             }
@@ -457,179 +337,200 @@ type ViewMode = 'list' | 'map';
         </section>
       </main>
 
-      <!-- MOBILE BOTTOM FLOATING SWITCHER (Airbnb / Nubank Style - thumb reach) -->
-      <div class="md:hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-30">
-        <div class="bg-slate-900 text-white p-1 rounded-full shadow-lg flex items-center gap-1 border border-slate-800">
-          <button
-            type="button"
-            (click)="setViewMode('list')"
-            [class.bg-[#0056FB]]="viewMode() === 'list'"
-            [class.text-white]="viewMode() === 'list'"
-            [class.text-slate-300]="viewMode() !== 'list'"
-            class="px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5"
-          >
-            <span>📋</span>
-            <span>Lista</span>
-          </button>
-          <button
-            type="button"
-            (click)="setViewMode('map')"
-            [class.bg-[#0056FB]]="viewMode() === 'map'"
-            [class.text-white]="viewMode() === 'map'"
-            [class.text-slate-300]="viewMode() !== 'map'"
-            class="px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5"
-          >
-            <span>🗺️</span>
-            <span>Mapa</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- FOOTER -->
-      <footer class="border-t border-slate-100 bg-white py-6 text-xs text-slate-500">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div class="flex items-center gap-2">
-            <img src="logo-mark.svg" alt="Canchariane" class="w-5 h-5 opacity-70" />
-            <span class="text-slate-400">© 2026 Canchariane • Pereira, Colombia</span>
-          </div>
-
-          <div class="flex items-center gap-5 text-[11px] text-slate-500">
-            <a routerLink="/lookup" class="hover:text-slate-900 transition-colors">Consultar Reserva</a>
-            <a routerLink="/auth/login" class="hover:text-slate-900 transition-colors">Acceso Clubes</a>
-          </div>
+      <footer class="border-t border-line bg-surface-raised">
+        <div class="mx-auto flex w-full max-w-[1280px] flex-col items-center justify-between gap-3 px-4 py-4 lg:py-6 text-label text-ink-muted md:flex-row md:px-8">
+          <span class="flex items-center gap-2"><k-logo [size]="20" [wordmark]="false" /> © 2026 Kancha · Pereira, Colombia</span>
+          <nav aria-label="Enlaces" class="flex items-center gap-1">
+            <a routerLink="/lookup" class="k-btn k-btn--ghost">Consultar reserva</a>
+          </nav>
         </div>
       </footer>
     </div>
-  `,
-  styles: [`
-    :host {
-      display: block;
-    }
-  `]
+  `
 })
 export class ClubDirectoryComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly bookingService = inject(PublicBookingService);
 
   @ViewChild('mapContainer') mapContainer?: ElementRef<HTMLDivElement>;
 
+  readonly allCities = ALL_CITIES;
+  readonly skeletons = [1, 2, 3];
+
   readonly clubs = signal<PublicClubSummary[]>([]);
-  readonly isLoading = signal<boolean>(true);
-  readonly searchQuery = signal<string>('');
-  readonly selectedSport = signal<string>('all');
+  readonly isLoading = signal(true);
+  readonly hasError = signal(false);
+  readonly searchQuery = signal('');
+  readonly selectedSport = signal<SportCategory | 'all'>('all');
   readonly viewMode = signal<ViewMode>('list');
   readonly selectedMapClub = signal<PublicClubSummary | null>(null);
-  readonly selectedCity = signal<string>('all');
+  private readonly chosenCity = signal<string | null>(null);
+
+  /** Ciudades que tienen clubes, de más a menos clubes; al final, ver todas. */
+  readonly cityOptions = computed<CityOption[]>(() => {
+    const groups = new Map<string, { label: string; count: number }>();
+    for (const club of this.clubs()) {
+      const key = cityKey(club.city);
+      if (!key) continue;
+      const group = groups.get(key);
+      if (group) group.count++;
+      else groups.set(key, { label: (club.city ?? '').trim(), count: 1 });
+    }
+    const cities = [...groups.entries()]
+      .sort((a, b) => b[1].count - a[1].count || a[1].label.localeCompare(b[1].label, 'es'))
+      .map(([key, g]) => ({ key, label: g.label }));
+    return [...cities, { key: ALL_CITIES, label: 'Todas' }];
+  });
+
+  /** La ciudad elegida; mientras no elijan una, la que tiene más clubes. */
+  readonly selectedCity = computed(() => {
+    const options = this.cityOptions();
+    const chosen = this.chosenCity();
+    if (chosen && options.some((o) => o.key === chosen)) return chosen;
+    return options[0].key;
+  });
   readonly expandedFaq = signal<number | null>(null);
 
-  // Map state
   private map?: L.Map;
-  private markersMap = new Map<string, L.Marker>();
-
-  // Pereira center defaults
-  private readonly PEREIRA_LAT = 4.8133;
-  private readonly PEREIRA_LNG = -75.6961;
-  private readonly PEREIRA_ZOOM = 13;
+  private markers: L.Marker[] = [];
+  private fittedKey = '';
 
   readonly faqs = [
     {
       id: 1,
       question: '¿Cómo alquilar una cancha de fútbol o pádel en Pereira?',
-      answer: 'En Canchariane puedes consultar la disponibilidad en tiempo real en Pereira, Dosquebradas y Santa Rosa de Cabal. Seleccionas el club, la cancha y la hora libre, y reservas al instante sin necesidad de llamadas telefónicas.'
+      answer:
+        'En Kancha puedes consultar la disponibilidad en tiempo real en Pereira, Dosquebradas y Santa Rosa de Cabal. Seleccionas el club, la cancha y la hora libre, y reservas al instante sin necesidad de llamadas.'
     },
     {
       id: 2,
       question: '¿Cuánto cuesta alquilar una cancha sintética en Pereira?',
-      answer: 'Los precios oscilan habitualmente entre $50.000 y $120.000 COP por hora dependiendo del tipo de cancha (fútbol 5, fútbol 7 o pádel), si cuenta con cubierta techada y el horario (diurno o nocturno con iluminación).'
+      answer:
+        'Los precios oscilan habitualmente entre $50.000 y $120.000 COP por hora dependiendo del tipo de cancha (fútbol 5, fútbol 7 o pádel), si cuenta con cubierta techada y el horario (diurno o nocturno con iluminación).'
     },
     {
       id: 3,
       question: '¿Hay canchas sintéticas techadas disponibles?',
-      answer: 'Sí, en Canchariane puedes encontrar clubes con canchas techadas e iluminación profesional para jugar protegidos de la lluvia tanto en Pereira como en Dosquebradas.'
+      answer:
+        'Sí, en Kancha puedes encontrar clubes con canchas techadas e iluminación profesional para jugar protegidos de la lluvia tanto en Pereira como en Dosquebradas.'
     },
     {
       id: 4,
-      question: '¿Qué medios de pago reciben los clubes en Canchariane?',
-      answer: 'Cada club ofrece opciones de pago cómodas, incluyendo transferencias por Nequi, Daviplata, Bancolombia o pago directo en la recepción del club.'
+      question: '¿Qué medios de pago reciben los clubes en Kancha?',
+      answer:
+        'Cada club ofrece opciones de pago cómodas, incluyendo transferencias por Nequi, Daviplata, Bancolombia o pago directo en la recepción del club.'
     },
     {
       id: 5,
-      question: '¿Cómo puedo inscribir mi club de fútbol o pádel a Canchariane?',
-      answer: 'Los clubes y administradores deportivos de Risaralda pueden unirse a Canchariane para automatizar sus reservas y recibir pagos. Contáctanos a través del enlace de Acceso Clubes en el menú superior.'
+      question: '¿Cómo puedo inscribir mi club de fútbol o pádel a Kancha?',
+      answer:
+        'Los clubes y administradores deportivos pueden unirse a Kancha para automatizar sus reservas y recibir pagos. Contáctanos y te contamos cómo unirte.'
     }
   ];
 
+  readonly cityLabel = computed(() => {
+    const key = this.selectedCity();
+    return key === ALL_CITIES ? 'todas las ciudades' : (this.cityOptions().find((o) => o.key === key)?.label ?? '');
+  });
+
+  private readonly clubsInCity = computed(() => {
+    const key = this.selectedCity();
+    if (key === ALL_CITIES) return this.clubs();
+    return this.clubs().filter((club) => cityKey(club.city) === key);
+  });
+
+  /** Centro de respaldo para clubes sin coordenadas: el promedio de los que sí las tienen. */
+  private readonly fallbackCenter = computed<[number, number]>(() => {
+    const located = this.clubsInCity().filter((c) => c.latitude != null && c.longitude != null);
+    if (located.length === 0) return DEFAULT_CENTER;
+    const lat = located.reduce((sum, c) => sum + (c.latitude as number), 0) / located.length;
+    const lng = located.reduce((sum, c) => sum + (c.longitude as number), 0) / located.length;
+    return [lat, lng];
+  });
+
+  /** Solo se ofrecen los deportes que existen en el municipio elegido. */
+  readonly availableCategories = computed(() => {
+    const found = new Set<SportCategory>();
+    for (const club of this.clubsInCity()) {
+      for (const sport of club.sports ?? []) found.add(sportCategory(sport));
+    }
+    return CATEGORY_ORDER.filter((category) => found.has(category));
+  });
+
   readonly filteredClubs = computed(() => {
-    const list = this.clubs();
     const query = this.searchQuery().toLowerCase().trim();
     const sport = this.selectedSport();
-    const city = this.selectedCity();
-
-    return list.filter((club) => {
-      // Search text match
-      const nameMatch = club.name?.toLowerCase().includes(query) ?? false;
-      const addrMatch = club.address?.toLowerCase().includes(query) ?? false;
-      const cityTextMatch = club.city?.toLowerCase().includes(query) ?? false;
-      const matchesSearch = !query || nameMatch || addrMatch || cityTextMatch;
-
-      // Sport match
-      let matchesSport = true;
-      if (sport !== 'all') {
-        matchesSport = (club.sports || []).some((s) =>
-          s.toLowerCase().includes(sport)
-        );
-      }
-
-      // City filter match
-      let matchesCity = true;
-      if (city !== 'all') {
-        const clubCity = (club.city || '').toLowerCase();
-        if (city === 'pereira') {
-          matchesCity = clubCity.includes('pereira');
-        } else if (city === 'dosquebradas') {
-          matchesCity = clubCity.includes('dosquebradas');
-        } else if (city === 'santa_rosa') {
-          matchesCity = clubCity.includes('santa rosa');
-        }
-      }
-
-      return matchesSearch && matchesSport && matchesCity;
+    return this.clubsInCity().filter((club) => {
+      const matchesSearch =
+        !query ||
+        [club.name, club.address, club.city].some((text) => (text ?? '').toLowerCase().includes(query));
+      const matchesSport = sport === 'all' || (club.sports ?? []).some((s) => sportCategory(s) === sport);
+      return matchesSearch && matchesSport;
     });
   });
+
+  readonly selectedClub = computed(() => {
+    const id = this.selectedMapClub()?.id;
+    return this.filteredClubs().find((club) => club.id === id) ?? null;
+  });
+
+  readonly clubCountLabel = computed(() => {
+    const total = this.filteredClubs().length;
+    return `${total} ${total === 1 ? 'club' : 'clubes'} en ${this.cityLabel()}`;
+  });
+
+  readonly emptyTitle = computed(() => {
+    const sport = this.selectedSport();
+    const place = this.cityLabel();
+    if (sport !== 'all') return `No hay canchas de ${sportCategoryLabel(sport).toLowerCase()} en ${place}`;
+    if (this.searchQuery().trim()) return 'No encontramos clubes con esa búsqueda';
+    return `Aún no hay clubes en ${place}`;
+  });
+
+  constructor() {
+    effect(() => {
+      const clubs = this.filteredClubs();
+      const selectedId = this.selectedClub()?.id ?? null;
+      untracked(() => this.refreshMarkers(clubs, selectedId));
+    });
+    effect(() => {
+      this.viewMode();
+      untracked(() =>
+        setTimeout(() => {
+          this.map?.invalidateSize();
+          this.fitToClubs(this.filteredClubs(), true);
+        }, 50)
+      );
+    });
+  }
 
   ngOnInit(): void {
     this.loadClubs();
   }
 
   ngAfterViewInit(): void {
-    if (this.viewMode() === 'map') {
-      setTimeout(() => this.initMap(), 150);
-    }
+    this.initMap();
   }
 
   ngOnDestroy(): void {
-    if (this.map) {
-      this.map.remove();
-      this.map = undefined;
-    }
+    this.map?.remove();
+    this.map = undefined;
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.map?.invalidateSize();
   }
 
   loadClubs(): void {
     this.isLoading.set(true);
+    this.hasError.set(false);
     this.bookingService.listClubs().subscribe({
       next: (clubs) => {
         this.clubs.set(clubs);
         this.isLoading.set(false);
-        if (this.viewMode() === 'map') {
-          setTimeout(() => {
-            if (!this.map) {
-              this.initMap();
-            } else {
-              this.refreshMapMarkers();
-            }
-          }, 150);
-        }
       },
       error: () => {
+        this.hasError.set(true);
         this.isLoading.set(false);
       }
     });
@@ -637,187 +538,117 @@ export class ClubDirectoryComponent implements OnInit, AfterViewInit, OnDestroy 
 
   setViewMode(mode: ViewMode): void {
     this.viewMode.set(mode);
-    if (mode === 'map') {
-      setTimeout(() => {
-        if (!this.map) {
-          this.initMap();
-        } else {
-          this.map.invalidateSize();
-          this.refreshMapMarkers();
-        }
-      }, 100);
-    }
   }
 
-  selectCity(city: string): void {
-    this.selectedCity.set(city);
-    if (this.map) {
-      if (city === 'pereira') {
-        this.map.flyTo([this.PEREIRA_LAT, this.PEREIRA_LNG], 13);
-      } else if (city === 'dosquebradas') {
-        this.map.flyTo([4.8360, -75.6790], 13);
-      } else if (city === 'santa_rosa') {
-        this.map.flyTo([4.8689, -75.6214], 13);
-      } else {
-        this.map.flyTo([this.PEREIRA_LAT, this.PEREIRA_LNG], 12);
-      }
-    }
-    setTimeout(() => this.refreshMapMarkers(), 100);
+  selectCity(key: string): void {
+    if (!this.cityOptions().some((o) => o.key === key)) return;
+    this.chosenCity.set(key);
+    this.selectedSport.set('all');
   }
 
   toggleFaq(id: number): void {
     this.expandedFaq.set(this.expandedFaq() === id ? null : id);
   }
 
-  resetFilters(): void {
-    this.searchQuery.set('');
-    this.selectedSport.set('all');
-    this.selectedCity.set('all');
+  categoryLabel = sportCategoryLabel;
+  categoryIcon = sportCategoryIcon;
+
+  clubSports(club: PublicClubSummary): SportChip[] {
+    const seen = new Set<string>();
+    const chips: SportChip[] = [];
+    for (const sport of club.sports ?? []) {
+      const label = sportLabel(sport);
+      if (seen.has(label)) continue;
+      seen.add(label);
+      chips.push({ label, icon: sportCategoryIcon(sportCategory(sport)) });
+    }
+    return chips;
   }
 
-  getSportEmoji(sport: string): string {
-    const s = sport.toLowerCase();
-    if (s.includes('padel') || s.includes('pádel')) return '🎾';
-    if (s.includes('futbol') || s.includes('fútbol')) return '⚽';
-    if (s.includes('tenis') || s.includes('tennis')) return '🎾';
-    return '🏆';
+  clubPlace(club: PublicClubSummary): string {
+    const address = (club.address || '')
+      .replace(new RegExp(',?\\s*' + (club.city || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(,\\s*Risaralda)?\\s*$', 'i'), '')
+      .replace(/,\s*Risaralda\s*$/i, '')
+      .trim();
+    return [club.city, address].filter((part) => !!part).join(' · ');
   }
 
-  getDirectionsUrl(club: PublicClubSummary): string {
+  initials(name: string): string {
+    const words = name.replace(/^\s*\[[^\]]*\]\s*/, '').trim().split(/\s+/).filter(Boolean);
+    return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? 'K').slice(0, 2)).toUpperCase();
+  }
+
+  directionsUrl(club: PublicClubSummary): string {
     if (club.latitude != null && club.longitude != null) {
       return `https://www.google.com/maps/dir/?destination=${club.latitude},${club.longitude}`;
     }
-    const query = encodeURIComponent(`${club.name}, ${club.address || 'Pereira, Risaralda'}`);
+    const query = encodeURIComponent(`${club.name}, ${club.address || club.city || ''}`);
     return `https://www.google.com/maps/search/?query=${query}`;
   }
 
-  centerOnPereira(): void {
-    if (!this.map) return;
-    this.map.flyTo([this.PEREIRA_LAT, this.PEREIRA_LNG], this.PEREIRA_ZOOM, {
-      duration: 1.2
-    });
+  zoom(delta: 1 | -1): void {
+    if (delta > 0) this.map?.zoomIn();
+    else this.map?.zoomOut();
   }
 
-  focusClubOnMap(club: PublicClubSummary): void {
+  showOnMap(club: PublicClubSummary): void {
+    this.viewMode.set('map');
     this.selectedMapClub.set(club);
-    if (!this.map) return;
-
-    const lat = club.latitude ?? this.PEREIRA_LAT;
-    const lng = club.longitude ?? this.PEREIRA_LNG;
-
-    this.map.flyTo([lat, lng], 16, { duration: 1 });
-
-    const marker = this.markersMap.get(club.id);
-    if (marker) {
-      marker.openPopup();
-    }
+    const center = this.fallbackCenter();
+    this.map?.flyTo([club.latitude ?? center[0], club.longitude ?? center[1]], 16, { duration: 1 });
   }
 
   private initMap(): void {
-    if (!this.mapContainer?.nativeElement || this.map) return;
-
-    this.map = L.map(this.mapContainer.nativeElement, {
-      center: [this.PEREIRA_LAT, this.PEREIRA_LNG],
-      zoom: this.PEREIRA_ZOOM,
-      zoomControl: false // Cleaner interface
-    });
-
-    // Add minimal zoom control top-left
-    L.control.zoom({ position: 'topleft' }).addTo(this.map);
-
-    // OpenStreetMap 100% Free Tile Layer (No API Key required)
+    const container = this.mapContainer?.nativeElement;
+    if (!container || this.map) return;
+    this.map = L.map(container, { center: this.fallbackCenter(), zoom: DEFAULT_ZOOM, zoomControl: false });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19
     }).addTo(this.map);
-
-    this.refreshMapMarkers();
-
-    setTimeout(() => {
-      this.map?.invalidateSize();
-    }, 200);
+    this.refreshMarkers(this.filteredClubs(), this.selectedClub()?.id ?? null);
+    setTimeout(() => this.map?.invalidateSize(), 200);
   }
 
-  private refreshMapMarkers(): void {
+  private refreshMarkers(clubs: PublicClubSummary[], selectedId: string | null): void {
     if (!this.map) return;
+    this.markers.forEach((marker) => marker.remove());
+    this.markers = [];
+    const center = this.fallbackCenter();
 
-    // Clear old markers
-    this.markersMap.forEach((m) => m.remove());
-    this.markersMap.clear();
+    for (const club of clubs) {
+      const selected = club.id === selectedId;
+      const label = document.createElement('span');
+      label.className = 'k-pin__label';
+      label.textContent = club.name;
 
-    const clubsList = this.filteredClubs();
+      const marker = L.marker([club.latitude ?? center[0], club.longitude ?? center[1]], {
+        icon: L.divIcon({
+          className: selected ? 'k-pin k-pin--selected' : 'k-pin',
+          html: label,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0]
+        }),
+        title: club.name,
+        keyboard: true,
+        zIndexOffset: selected ? 1000 : 0
+      }).addTo(this.map);
 
-    clubsList.forEach((club) => {
-      const lat = club.latitude ?? this.PEREIRA_LAT;
-      const lng = club.longitude ?? this.PEREIRA_LNG;
+      marker.on('click', () => this.selectedMapClub.set(club));
+      this.markers.push(marker);
+    }
 
-      // Clean circular pin with Canchariane blue and white border (Nubank minimalist pin style)
-      const markerIcon = L.divIcon({
-        className: 'canchariane-clean-pin',
-        html: `
-          <div style="
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: #0056FB;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(0, 86, 251, 0.35);
-            border: 2px solid #ffffff;
-            cursor: pointer;
-            transition: transform 0.15s ease;
-          ">
-            <span style="font-size: 15px; line-height: 1;">
-              ${this.getSportEmoji(club.sports?.[0] || 'club')}
-            </span>
-          </div>
-        `,
-        iconSize: [34, 34],
-        iconAnchor: [17, 17],
-        popupAnchor: [0, -18]
-      });
+    this.fitToClubs(clubs, false);
+  }
 
-      const marker = L.marker([lat, lng], { icon: markerIcon }).addTo(this.map!);
-
-      const popupHtml = `
-        <div style="padding: 10px 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 190px;">
-          <div style="font-size: 10px; font-weight: 600; text-transform: uppercase; color: #0056FB; margin-bottom: 2px;">
-            ${club.city || 'Pereira, Risaralda'}
-          </div>
-          <strong style="color: #0F172A; font-size: 13px; font-weight: 700; display: block; margin-bottom: 2px;">
-            ${club.name}
-          </strong>
-          <p style="color: #64748B; font-size: 11px; margin: 0 0 10px 0; line-height: 1.3;">
-            ${club.address || 'Pereira, Colombia'}
-          </p>
-          <div style="display: flex; gap: 6px; align-items: center; justify-content: space-between; border-top: 1px solid #F1F5F9; padding-top: 8px;">
-            <a
-              href="${this.getDirectionsUrl(club)}"
-              target="_blank"
-              rel="noopener noreferrer"
-              style="font-size: 11px; color: #64748B; text-decoration: none; padding: 4px 8px; border: 1px solid #E2E8F0; border-radius: 8px; font-weight: 600;"
-            >
-              🧭 Mapa
-            </a>
-            <a
-              href="/c/${club.slug}"
-              style="font-size: 11px; color: white; background: #0056FB; text-decoration: none; padding: 5px 10px; border-radius: 8px; font-weight: 700;"
-            >
-              Reservar ➔
-            </a>
-          </div>
-        </div>
-      `;
-
-      marker.bindPopup(popupHtml);
-
-      marker.on('click', () => {
-        this.selectedMapClub.set(club);
-      });
-
-      this.markersMap.set(club.id, marker);
-    });
+  /** Encuadra el mapa en los clubes visibles; solo cuando cambia el conjunto, no al seleccionar uno. */
+  private fitToClubs(clubs: PublicClubSummary[], force: boolean): void {
+    if (!this.map || clubs.length === 0) return;
+    const key = clubs.map((club) => club.id).join(',');
+    if (!force && key === this.fittedKey) return;
+    this.fittedKey = key;
+    const center = this.fallbackCenter();
+    const points = clubs.map((club) => L.latLng(club.latitude ?? center[0], club.longitude ?? center[1]));
+    this.map.fitBounds(L.latLngBounds(points), { padding: [80, 80], maxZoom: 15 });
   }
 }

@@ -1,0 +1,30 @@
+<!-- @dsCard height=300 -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Kancha</title>
+<style>
+body{margin:0;background:var(--surface)}
+.wrap{position:relative;width:960px;height:300px;overflow:hidden;background:var(--surface)}
+.brand{fill:var(--brand-600)}.accent{fill:var(--accent-300)}.ink{fill:var(--ink)}.pale{fill:var(--accent-100)}
+.glyph{fill:var(--accent-300);font-family:var(--font-display);font-style:italic;font-weight:800}
+.half{stroke:var(--on-brand-muted);stroke-width:2;opacity:.5}
+.r{rx:var(--radius-lg)}
+.name{position:absolute;left:48px;bottom:56px;max-width:440px}
+.name h1{margin:0;font-family:var(--font-display);font-style:italic;font-weight:800;font-size:120px;line-height:.92;text-transform:uppercase;color:var(--brand-600)}
+.name p{margin:12px 0 0;font:500 14px/1.4 var(--font-sans);color:var(--ink-muted)}
+</style></head>
+<body>
+<div class="wrap">
+<svg width="960" height="300" viewBox="0 0 960 300" aria-hidden="true" style="position:absolute;inset:0">
+<!-- blocks: brand-600 240×300, ink 224×136, accent-300 224×156 -->
+<!-- arrangement: one tall slab with two satellites, blocks bleed off top and bottom edges -->
+<!-- pattern: display face row — one oversized italic K clipped by the brand slab, cut by the halfway line; Kancha is a scoreboard face -->
+<!-- steps: gaps space-4 (16px), corners radius-lg (12px) -->
+<defs><clipPath id="slab"><rect x="496" y="-12" width="240" height="324" rx="12"/></clipPath></defs>
+<rect class="brand r" x="496" y="-12" width="240" height="324"/>
+<g clip-path="url(#slab)"><text class="glyph" x="508" y="318" font-size="380">K</text><line class="half" x1="496" y1="150" x2="736" y2="150"/></g>
+<rect class="ink r" x="752" y="-12" width="224" height="152"/>
+<rect class="accent r" x="752" y="156" width="224" height="156"/>
+</svg>
+<div class="name"><h1>Kancha</h1><p>Reserva tu cancha en un minuto, sin llamar.</p></div>
+</div>
+</body></html>

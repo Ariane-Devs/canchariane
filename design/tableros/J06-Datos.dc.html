@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kancha · Reserva, tus datos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cond{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase}
+.wm{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+.num{font-variant-numeric:tabular-nums}
+button,input,select{font-family:inherit}
+a{color:#1E4FE0}
+.hatch{background:repeating-linear-gradient(135deg,#EEF1F5 0 8px,#E2E7EE 8px 16px)}
+.sk{background:#E2E7EE;border-radius:8px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F5F7FA;font-family:Barlow,sans-serif;color:#0D1B2E">
+
+<div style="background:#1E4FE0;color:#FFFFFF;padding:10px 16px 14px 8px;display:flex;align-items:center;gap:10px">
+  <a href="#" aria-label="Volver" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#FFFFFF"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+  <div style="width:38px;height:38px;border-radius:999px;background:#FFFFFF;color:#0D1B2E;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none">CA</div>
+  <div style="display:flex;flex-direction:column;min-width:0"><span style="font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Club Campestre Deportivo Alpha</span><span style="font-size:14px;color:#DCE5FF">Pereira · abierto de 6:00 a. m. a 11:00 p. m.</span></div>
+</div>
+<div style="padding:14px 16px 0;display:flex;flex-direction:column;gap:10px">
+  <div role="status" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:#F4EBFF;color:#5B2FB4">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 6v6l4 2"/></svg><span style="flex:1;font-size:15px;line-height:1.35;color:#3B1A82">Te apartamos la <b>Cancha 1</b> mientras completas tus datos.</span><span class="cond num" style="font-size:30px;font-weight:800;line-height:1">9:42</span>
+  </div>
+  <div style="background:#FFFFFF;border:2px solid #1E4FE0;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between"><h1 class="cond" style="margin:0;font-size:30px;font-weight:800;line-height:1">Tus datos</h1><span style="font-size:14px;color:#4A5565">Paso 5 de 5</span></div>
+    <div style="display:flex;flex-direction:column;gap:6px"><label style="font-size:14px;font-weight:600">Nombre</label><input value="Juliana Vélez"  aria-label="Nombre" style="height:48px;box-sizing:border-box;padding:0 12px;border:1px solid #8A97AB;border-radius:10px;font-size:16px;color:#0D1B2E;background:#FFFFFF"></div>
+    <div style="display:flex;flex-direction:column;gap:6px"><label style="font-size:14px;font-weight:600">Celular</label><input placeholder="300 123 4567" inputmode="tel" aria-label="Celular" style="height:48px;box-sizing:border-box;padding:0 12px;border:1px solid #8A97AB;border-radius:10px;font-size:16px;color:#0D1B2E;background:#FFFFFF"><span style="font-size:14px;color:#4A5565">Te escribimos por WhatsApp si algo cambia.</span></div>
+    <div style="display:flex;flex-direction:column;gap:6px"><label style="font-size:14px;font-weight:600">Correo</label><input placeholder="tucorreo@ejemplo.com" inputmode="email" aria-label="Correo" style="height:48px;box-sizing:border-box;padding:0 12px;border:1px solid #8A97AB;border-radius:10px;font-size:16px;color:#0D1B2E;background:#FFFFFF"><span style="font-size:14px;color:#4A5565">Te llega el código de tu reserva.</span></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;font-size:15px;color:#4A5565;padding:0 4px"><span>Jue 18 dic · 4:00 a 5:00 p. m.</span><span>Cancha 1 · Pádel</span></div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:14px 16px 24px;background:#0D1B2E;color:#FFFFFF;display:flex;align-items:center;gap:14px">
+  <div style="display:flex;flex-direction:column;flex:1;min-width:0"><span style="font-size:14px;color:#C9D2DE">Total de tu reserva</span><span class="cond num" style="font-size:34px;font-weight:800;line-height:1;color:#96C8DB">$65.000</span><span style="font-size:14px;color:#C9D2DE">Pagas en el club</span></div>
+  <a href="#" style="height:54px;padding:0 18px;border-radius:10px;background:#96C8DB;color:#0D1B2E;font-size:17px;font-weight:700;text-decoration:none;display:flex;align-items:center;gap:8px;white-space:nowrap">Confirmar reserva<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

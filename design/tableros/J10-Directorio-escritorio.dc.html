@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kancha · Directorio, escritorio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cond{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase}
+.wm{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+.num{font-variant-numeric:tabular-nums}
+button,input,select{font-family:inherit}
+a{color:#1E4FE0}
+.hatch{background:repeating-linear-gradient(135deg,#EEF1F5 0 8px,#E2E7EE 8px 16px)}
+.sk{background:#E2E7EE;border-radius:8px}
+</style>
+</helmet>
+<div style="min-height:900px;background:#F5F7FA;font-family:Barlow,sans-serif;color:#0D1B2E">
+<header style="background:#FFFFFF;border-bottom:1px solid #DDE3EC"><div style="max-width:1280px;margin:0 auto;padding:12px 32px;display:flex;align-items:center;gap:16px;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:8px"><svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#1E4FE0"/><path d="M4 24h40" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="1.5"/><path d="M14 10h7l-4 28h-7z" fill="#96C8DB"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#96C8DB" stroke-width="6.5"/></svg><span class="wm" style="font-size:30px;color:#1E4FE0">Kancha</span></span><span style="flex:1"></span>
+<a href="#" style="font-size:15px;font-weight:600;text-decoration:none;padding:12px 8px">Consultar reserva</a><a href="#" style="min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:10px;background:#FFFFFF;color:#0D1B2E;border:1px solid #8A97AB;font-size:15px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;">Acceso clubes</a></div></header>
+<main style="max-width:1280px;margin:0 auto;padding:28px 32px;display:flex;flex-direction:column;gap:18px">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+    <h1 class="cond" style="margin:0;font-size:44px;font-weight:800;line-height:1">Canchas en <button style="font:inherit;color:#1E4FE0;background:none;border:0;padding:0;display:inline-flex;align-items:center;gap:2px;text-transform:uppercase">Pereira<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1E4FE0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
+    <span style="flex:1"></span>
+    <label style="display:flex;align-items:center;gap:8px;height:48px;padding:0 12px;flex:0 1 380px;min-width:220px;box-sizing:border-box;background:#FFFFFF;border:1px solid #8A97AB;border-radius:10px;color:#4A5565"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M21 21l-4.3-4.3"/></svg><input aria-label="Buscar club o sector" placeholder="Busca club, sector o dirección" style="border:0;outline:0;font-size:16px;flex:1;min-width:0;background:transparent;color:#0D1B2E"></label>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+    <button aria-pressed="true" style="min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#0D1B2E;color:#FFFFFF;font-size:15px;font-weight:600">Todos</button>
+    <button style="min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #DDE3EC;background:#FFFFFF;font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 7l4 3-1.5 5h-5L8 10z"/></svg>Fútbol</button>
+    <button style="min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #DDE3EC;background:#FFFFFF;font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3a6 6 0 0 1 0 12a6 6 0 0 1 0-12M9.8 13.2 4 19l1 1 5.8-5.8"/></svg>Pádel</button>
+    <button style="min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #DDE3EC;background:#FFFFFF;font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M5 5.5c3.5 3 3.5 10 0 13M19 5.5c-3.5 3-3.5 10 0 13"/></svg>Tenis</button>
+    <span style="flex:1"></span><span style="font-size:15px;color:#4A5565">4 clubes en Pereira</span>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:stretch">
+    <div style="flex:1 1 380px;max-width:460px;display:flex;flex-direction:column;gap:12px">
+      <article style="background:#FFFFFF;border:1px solid #DDE3EC;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;gap:12px;align-items:center"><div style="width:48px;height:48px;border-radius:10px;background:#0D1B2E;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">CA</div>
+  <div style="display:flex;flex-direction:column;min-width:0"><h3 style="margin:0;font-size:18px;line-height:24px">Club Campestre Deportivo Alpha</h3><span style="font-size:14px;color:#4A5565">Pereira · Vía Cerritos</span><span style="font-size:14px;color:#085D3A;font-weight:600">Abierto hasta 11:00 p. m.</span></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px"><span style="display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:999px;background:#E8ECF2;font-size:14px;font-weight:600"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3a6 6 0 0 1 0 12a6 6 0 0 1 0-12M9.8 13.2 4 19l1 1 5.8-5.8"/></svg>Pádel</span><span style="display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:999px;background:#E8ECF2;font-size:14px;font-weight:600"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M5 5.5c3.5 3 3.5 10 0 13M19 5.5c-3.5 3-3.5 10 0 13"/></svg>Tenis</span><span style="display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:999px;background:#E8ECF2;font-size:14px;font-weight:600"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 7l4 3-1.5 5h-5L8 10z"/></svg>Fútbol 5</span></div>
+  <div style="display:flex;gap:8px"><a href="#" aria-label="Ver Club Campestre Deportivo Alpha en el mapa" style="width:44px;height:44px;box-sizing:border-box;border:1px solid #8A97AB;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#0D1B2E"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5"/></svg></a><a href="#" style="min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:10px;background:#96C8DB;color:#0D1B2E;border:1px solid #96C8DB;font-size:15px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1;">Ver horarios</a></div>
+</article>
+      <article style="background:#FFFFFF;border:1px solid #DDE3EC;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;gap:12px;align-items:center"><div style="width:48px;height:48px;border-radius:10px;background:#0D1B2E;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">FB</div>
+  <div style="display:flex;flex-direction:column;min-width:0"><h3 style="margin:0;font-size:18px;line-height:24px">Futbox</h3><span style="font-size:14px;color:#4A5565">Pereira · Comuna Oriente</span><span style="font-size:14px;color:#085D3A;font-weight:600">Abierto hasta 11:00 p. m.</span></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px"><span style="display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:999px;background:#E8ECF2;font-size:14px;font-weight:600"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 7l4 3-1.5 5h-5L8 10z"/></svg>Fútbol 6</span></div>
+  <div style="display:flex;gap:8px"><a href="#" aria-label="Ver Futbox en el mapa" style="width:44px;height:44px;box-sizing:border-box;border:1px solid #8A97AB;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#0D1B2E"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5"/></svg></a><a href="#" style="min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:10px;background:#96C8DB;color:#0D1B2E;border:1px solid #96C8DB;font-size:15px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1;">Ver horarios</a></div>
+</article>
+      <article style="background:#FFFFFF;border:1px solid #DDE3EC;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;gap:12px;align-items:center"><div style="width:48px;height:48px;border-radius:10px;background:#0D1B2E;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">PO</div>
+  <div style="display:flex;flex-direction:column;min-width:0"><h3 style="margin:0;font-size:18px;line-height:24px">Parque El Oso</h3><span style="font-size:14px;color:#4A5565">Pereira · Parque El Oso</span><span style="font-size:14px;color:#4A5565;font-weight:600">Cerrado hoy</span></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px"><span style="display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:999px;background:#E8ECF2;font-size:14px;font-weight:600"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 7l4 3-1.5 5h-5L8 10z"/></svg>Fútbol</span></div>
+  <div style="display:flex;gap:8px"><a href="#" aria-label="Ver Parque El Oso en el mapa" style="width:44px;height:44px;box-sizing:border-box;border:1px solid #8A97AB;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#0D1B2E"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5"/></svg></a><a href="#" style="min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:10px;background:#FFFFFF;color:#0D1B2E;border:1px solid #8A97AB;font-size:15px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1;">Ver otros días</a></div>
+</article>
+    </div>
+    <div role="img" aria-label="Mapa de Pereira con 4 clubes" style="flex:999 1 480px;min-height:560px;position:relative;border-radius:16px;overflow:hidden;border:1px solid #DDE3EC">
+      <svg width="100%" height="100%" viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0">
+<rect width="600" height="700" fill="#E8ECF2"/><path d="M-20 520 C 120 470, 220 560, 380 500 S 600 420, 640 460" fill="none" stroke="#B9D6E3" stroke-width="26"/>
+<path d="M0 180H600M0 380H600M120 0V700M330 0V700M480 0V700M0 620L600 120" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+<path d="M0 90H600M0 280H600M60 0V700M220 0V700M410 0V700" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+<rect x="230" y="395" width="90" height="70" rx="6" fill="#D3E4D9"/></svg><div style="position:absolute;left:38%;top:30%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center"><span style="padding:6px 10px;border-radius:999px;background:#96C8DB;color:#0D1B2E;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(13,27,46,.18)">Club Alpha</span><span style="width:2px;height:10px;background:#96C8DB"></span></div><div style="position:absolute;left:70%;top:46%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center"><span style="padding:6px 10px;border-radius:999px;background:#1E4FE0;color:#FFFFFF;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(13,27,46,.18)">Futbox</span><span style="width:2px;height:10px;background:#1E4FE0"></span></div><div style="position:absolute;left:46%;top:64%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center"><span style="padding:6px 10px;border-radius:999px;background:#1E4FE0;color:#FFFFFF;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(13,27,46,.18)">Parque El Oso</span><span style="width:2px;height:10px;background:#1E4FE0"></span></div><div style="position:absolute;left:22%;top:52%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center"><span style="padding:6px 10px;border-radius:999px;background:#1E4FE0;color:#FFFFFF;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(13,27,46,.18)">La Perla</span><span style="width:2px;height:10px;background:#1E4FE0"></span></div>
+      <div style="position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px"><button aria-label="Acercar" style="width:44px;height:44px;border-radius:10px;border:1px solid #DDE3EC;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button aria-label="Alejar" style="width:44px;height:44px;border-radius:10px;border:1px solid #DDE3EC;background:#FFFFFF;font-size:22px;font-weight:600">−</button></div>
+    </div>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kancha · Reserva, elegir cancha</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cond{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase}
+.wm{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+.num{font-variant-numeric:tabular-nums}
+button,input,select{font-family:inherit}
+a{color:#1E4FE0}
+.hatch{background:repeating-linear-gradient(135deg,#EEF1F5 0 8px,#E2E7EE 8px 16px)}
+.sk{background:#E2E7EE;border-radius:8px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F5F7FA;font-family:Barlow,sans-serif;color:#0D1B2E">
+
+<div style="background:#1E4FE0;color:#FFFFFF;padding:10px 16px 14px 8px;display:flex;align-items:center;gap:10px">
+  <a href="#" aria-label="Volver" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#FFFFFF"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+  <div style="width:38px;height:38px;border-radius:999px;background:#FFFFFF;color:#0D1B2E;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none">CA</div>
+  <div style="display:flex;flex-direction:column;min-width:0"><span style="font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Club Campestre Deportivo Alpha</span><span style="font-size:14px;color:#DCE5FF">Pereira · abierto de 6:00 a. m. a 11:00 p. m.</span></div>
+</div>
+<div style="padding:14px 16px 0;display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;background:#FFFFFF;border:1px solid #DDE3EC;border-radius:10px">
+  <span style="width:24px;height:24px;border-radius:999px;background:#1E4FE0;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+  <span style="display:flex;flex-direction:column;flex:1"><span style="font-size:14px;color:#4A5565">Día, deporte y hora</span><span style="font-size:16px;font-weight:600">Jue 18 dic · Pádel · 4:00 p. m.</span></span>
+  <a href="#" style="font-size:15px;font-weight:600;color:#1E4FE0;text-decoration:none;padding:12px 8px">Cambiar</a>
+</div>
+  <div style="background:#FFFFFF;border:2px solid #1E4FE0;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between"><h1 class="cond" style="margin:0;font-size:30px;font-weight:800;line-height:1">Elige tu cancha</h1><span style="font-size:14px;color:#4A5565">Paso 4 de 5</span></div>
+    <div role="tablist" aria-label="Vista" style="display:flex;padding:3px;background:#E8ECF2;border-radius:999px;align-self:flex-start"><button role="tab" aria-selected="true" style="height:38px;padding:0 14px;border:0;border-radius:999px;background:#FFFFFF;font-size:14px;font-weight:600">Plano</button><button role="tab" style="height:38px;padding:0 14px;border:0;border-radius:999px;background:transparent;font-size:14px;font-weight:600;color:#4A5565">Lista</button></div>
+    <div role="img" aria-label="Plano del club: Cancha 1 y Cancha 2 de pádel libres, Cancha 1 elegida" style="position:relative;height:240px;border-radius:10px;background:#EEF1F5">
+      <div style="position:absolute;left:14px;top:14px;width:148px;height:96px;box-sizing:border-box;border-radius:8px;background:#96C8DB;border:2px solid #0D1B2E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0D1B2E;text-align:center"><span class="cond" style="font-size:20px;font-weight:700;line-height:1">Cancha 1</span><span style="font-size:13px;font-weight:600">Pádel Panorámica</span></div>
+      <div style="position:absolute;left:176px;top:14px;width:148px;height:96px;box-sizing:border-box;border-radius:8px;background:#FFFFFF;border:2px solid #1E4FE0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0D1B2E;text-align:center"><span class="cond" style="font-size:20px;font-weight:700;line-height:1">Cancha 2</span><span style="font-size:13px;font-weight:600">Pádel Cristal</span></div>
+      <div style="position:absolute;left:14px;top:126px;width:148px;height:96px;box-sizing:border-box;border-radius:8px;background:#E8ECF2;border:2px solid #A9B4C4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0D1B2E;text-align:center"><span class="cond" style="font-size:20px;font-weight:700;line-height:1">Cancha 3</span><span style="font-size:13px;font-weight:600">Tenis</span></div>
+      <div style="position:absolute;left:176px;top:126px;width:148px;height:96px;box-sizing:border-box;border-radius:8px;background:#E8ECF2;border:2px solid #A9B4C4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0D1B2E;text-align:center"><span class="cond" style="font-size:20px;font-weight:700;line-height:1">Cancha 4</span><span style="font-size:13px;font-weight:600">Fútbol 5</span></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:#4A5565">
+      <span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;border-radius:4px;background:#96C8DB;border:2px solid #0D1B2E"></span>Elegida</span>
+      <span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;border-radius:4px;background:#FFFFFF;border:2px solid #1E4FE0"></span>Libre</span>
+      <span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;border-radius:4px;background:#E8ECF2;border:2px solid #A9B4C4"></span>Otro deporte u ocupada</span>
+    </div>
+  </div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:14px 16px 24px;background:#0D1B2E;color:#FFFFFF;display:flex;align-items:center;gap:14px">
+  <div style="display:flex;flex-direction:column;flex:1;min-width:0"><span style="font-size:14px;color:#C9D2DE">Cancha 1 · Pádel</span><span class="cond num" style="font-size:34px;font-weight:800;line-height:1;color:#96C8DB">$65.000</span><span style="font-size:14px;color:#C9D2DE">Pagas en el club</span></div>
+  <a href="#" style="height:54px;padding:0 18px;border-radius:10px;background:#96C8DB;color:#0D1B2E;font-size:17px;font-weight:700;text-decoration:none;display:flex;align-items:center;gap:8px;white-space:nowrap">Apartar cancha<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

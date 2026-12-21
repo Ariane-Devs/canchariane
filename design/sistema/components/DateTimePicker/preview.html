@@ -1,0 +1,21 @@
+<!-- @dsCard group="Reserva" height=470 subtitle="Fecha, franja y lista de horas con precio" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Selector de fecha y hora</title></head>
+<body style="margin:0;padding:24px;background:var(--surface)">
+<div style="max-width:400px;display:flex;flex-direction:column;gap:16px">
+<div class="k-dates" role="group" aria-label="Fecha">
+<button class="k-date" aria-pressed="false"><span>Hoy</span><b>17</b></button>
+<button class="k-date" aria-pressed="true"><span>Jue</span><b>18</b></button>
+<button class="k-date" aria-pressed="false"><span>Vie</span><b>19</b></button>
+<button class="k-date" aria-pressed="false"><span>Sáb</span><b>20</b></button>
+<button class="k-date" aria-disabled="true" aria-label="Domingo 21, cerrado"><span>Dom</span><b>21</b></button>
+</div>
+<div class="k-seg" role="tablist" aria-label="Franja"><button role="tab">Mañana</button><button role="tab" aria-selected="true">Tarde</button><button role="tab">Noche</button></div>
+<div>
+<button class="k-slot"><span class="k-slot__time">3:00</span><span class="k-slot__mer">p. m.</span><span class="k-slot__note">Queda 1</span><span class="k-slot__price">$65.000</span></button>
+<button class="k-slot" aria-pressed="true"><span class="k-slot__time">4:00</span><span class="k-slot__mer">p. m.</span><span class="k-slot__note">2 libres · elegida</span><span class="k-slot__price">$65.000</span></button>
+<button class="k-slot k-slot--taken" aria-disabled="true"><span class="k-slot__time">5:00</span><span class="k-slot__mer">p. m.</span><span class="k-slot__note">Alguien la acaba de tomar</span></button>
+<button class="k-slot k-slot--full" aria-disabled="true"><span class="k-slot__time">6:00</span><span class="k-slot__mer">p. m.</span><span class="k-slot__note">Sin cupos</span></button>
+</div>
+</div>
+</body></html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kancha · Ingreso del club (celular)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cond{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase}
+.wm{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+.num{font-variant-numeric:tabular-nums}
+button,input,select{font-family:inherit}
+a{color:#1E4FE0}
+.hatch{background:repeating-linear-gradient(135deg,#EEF1F5 0 8px,#E2E7EE 8px 16px)}
+.sk{background:#E2E7EE;border-radius:8px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F5F7FA;font-family:Barlow,sans-serif;color:#0D1B2E">
+<div style="background:#1E4FE0;padding:24px 20px 28px;display:flex;flex-direction:column;gap:14px;color:#FFFFFF"><span style="display:flex;align-items:center;gap:8px"><svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#96C8DB"/><path d="M4 24h40" stroke="#1E4FE0" stroke-opacity=".35" stroke-width="1.5"/><path d="M14 10h7l-4 28h-7z" fill="#1E4FE0"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#1E4FE0" stroke-width="6.5"/></svg><span class="wm" style="font-size:30px">Kancha</span></span><span style="font-size:16px;color:#DCE5FF">Panel de clubes</span></div>
+<div style="padding:24px 20px"><div style="display:flex;flex-direction:column;gap:16px;width:100%;max-width:400px">
+<div style="display:flex;flex-direction:column;gap:6px"><h1 class="cond" style="margin:0;font-size:40px;font-weight:800;line-height:1">Entra a tu club</h1><span style="font-size:16px;color:#4A5565;line-height:1.45">Para administradores y recepcionistas.</span></div>
+<div role="alert" style="display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#FEE4E2;color:#B42318;font-size:15px;line-height:1.4"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 8v4M12 16h.01"/></svg><span>El correo o la contraseña no coinciden. Revisa e intenta otra vez.</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label style="font-size:14px;font-weight:600">Correo</label><input value="recepcion@clubalpha.co" aria-label="Correo" inputmode="email" style="height:48px;box-sizing:border-box;padding:0 12px;border:1px solid #8A97AB;border-radius:10px;font-size:16px;color:#0D1B2E;background:#FFFFFF"></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-size:14px;font-weight:600">Contraseña</label><div style="height:48px;box-sizing:border-box;padding:0 4px 0 12px;border:1px solid #8A97AB;border-radius:10px;background:#FFFFFF;display:flex;align-items:center"><input type="password" value="••••••••••" aria-label="Contraseña" style="border:0;outline:0;font-size:16px;flex:1;min-width:0;color:#0D1B2E;background:transparent"><button style="min-height:40px;padding:0 10px;border:0;background:transparent;color:#1E4FE0;font-size:14px;font-weight:600">Mostrar</button></div></div>
+<a href="#" style="min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:10px;background:#96C8DB;color:#0D1B2E;border:1px solid #96C8DB;font-size:15px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;font-size:17px;font-weight:700;">Entrar</a>
+<span style="font-size:15px;color:#4A5565;line-height:1.45">¿Olvidaste tu contraseña? Pídele al administrador de tu club que te envíe una nueva invitación.</span><span style="font-size:15px;color:#4A5565">¿Buscas reservar una cancha? <a href="#" style="font-weight:600">Ir al directorio</a></span></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kancha · Reserva, escritorio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cond{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase}
+.wm{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+.num{font-variant-numeric:tabular-nums}
+button,input,select{font-family:inherit}
+a{color:#1E4FE0}
+.hatch{background:repeating-linear-gradient(135deg,#EEF1F5 0 8px,#E2E7EE 8px 16px)}
+.sk{background:#E2E7EE;border-radius:8px}
+</style>
+</helmet>
+<div style="min-height:900px;background:#F5F7FA;font-family:Barlow,sans-serif;color:#0D1B2E">
+<header style="background:#FFFFFF;border-bottom:1px solid #DDE3EC"><div style="max-width:1280px;margin:0 auto;padding:12px 32px;display:flex;align-items:center;gap:16px;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:8px"><svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#1E4FE0"/><path d="M4 24h40" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="1.5"/><path d="M14 10h7l-4 28h-7z" fill="#96C8DB"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#96C8DB" stroke-width="6.5"/></svg><span class="wm" style="font-size:30px;color:#1E4FE0">Kancha</span></span><span style="flex:1"></span>
+<a href="#" style="font-size:15px;font-weight:600;text-decoration:none;padding:12px 8px">Consultar reserva</a><a href="#" style="min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:10px;background:#FFFFFF;color:#0D1B2E;border:1px solid #8A97AB;font-size:15px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;">Acceso clubes</a></div></header>
+<div style="background:#1E4FE0;color:#FFFFFF"><div style="max-width:1280px;margin:0 auto;padding:20px 32px;display:flex;align-items:center;gap:16px">
+<div style="width:56px;height:56px;border-radius:999px;background:#FFFFFF;color:#0D1B2E;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none">CA</div>
+<div style="display:flex;flex-direction:column"><span class="cond" style="font-size:32px;font-weight:800;line-height:1">Club Campestre Deportivo Alpha</span><span style="font-size:15px;color:#DCE5FF">Pereira · Vía Cerritos · abierto de 6:00 a. m. a 11:00 p. m.</span></div>
+<span style="flex:1"></span><a href="#" style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #DCE5FF;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z"/></svg>Escribir al club</a></div></div>
+<main style="max-width:1280px;margin:0 auto;padding:24px 32px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;background:#FFFFFF;border:1px solid #DDE3EC;border-radius:10px">
+  <span style="width:24px;height:24px;border-radius:999px;background:#1E4FE0;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+  <span style="display:flex;flex-direction:column;flex:1"><span style="font-size:14px;color:#4A5565">Día</span><span style="font-size:16px;font-weight:600">Jueves 18 de diciembre</span></span>
+  <a href="#" style="font-size:15px;font-weight:600;color:#1E4FE0;text-decoration:none;padding:12px 8px">Cambiar</a>
+</div>
+    <div style="display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;background:#FFFFFF;border:1px solid #DDE3EC;border-radius:10px">
+  <span style="width:24px;height:24px;border-radius:999px;background:#1E4FE0;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+  <span style="display:flex;flex-direction:column;flex:1"><span style="font-size:14px;color:#4A5565">Deporte y duración</span><span style="font-size:16px;font-weight:600">Pádel · 1 hora</span></span>
+  <a href="#" style="font-size:15px;font-weight:600;color:#1E4FE0;text-decoration:none;padding:12px 8px">Cambiar</a>
+</div>
+    <div style="background:#FFFFFF;border:2px solid #1E4FE0;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between"><h1 class="cond" style="margin:0;font-size:30px;font-weight:800;line-height:1">Elige la hora</h1><span style="font-size:14px;color:#4A5565">Paso 3 de 5</span></div>
+      <div role="tablist" aria-label="Franja" style="display:flex;gap:6px;max-width:420px">
+        <button role="tab" style="height:44px;flex:1;border:1px solid #DDE3EC;border-radius:999px;background:#FFFFFF;font-size:15px;font-weight:600">Mañana</button>
+        <button role="tab" aria-selected="true" style="height:44px;flex:1;border:0;border-radius:999px;background:#0D1B2E;color:#FFFFFF;font-size:15px;font-weight:600">Tarde</button>
+        <button role="tab" style="height:44px;flex:1;border:1px solid #DDE3EC;border-radius:999px;background:#FFFFFF;font-size:15px;font-weight:600">Noche</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"><button aria-pressed="false" style="min-height:84px;border:1px solid #DDE3EC;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;color:#0D1B2E;background:#FFFFFF;">
+<span style="display:flex;align-items:baseline;gap:6px"><span class="cond num" style="font-size:28px;font-weight:700;line-height:1">12:00</span><span style="font-size:14px;font-weight:600">m.</span></span>
+<span class="cond num" style="font-size:20px;font-weight:700">$65.000</span><span style="font-size:14px;color:#085D3A">2 libres</span></button><button aria-pressed="false" style="min-height:84px;border:1px solid #DDE3EC;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;color:#0D1B2E;background:#FFFFFF;">
+<span style="display:flex;align-items:baseline;gap:6px"><span class="cond num" style="font-size:28px;font-weight:700;line-height:1">1:00</span><span style="font-size:14px;font-weight:600">p. m.</span></span>
+<span class="cond num" style="font-size:20px;font-weight:700">$65.000</span><span style="font-size:14px;color:#085D3A">2 libres</span></button><button aria-pressed="false" style="min-height:84px;border:1px solid #DDE3EC;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;color:#0D1B2E;background:#EEF1F5;color:#4A5565;text-decoration:line-through;">
+<span style="display:flex;align-items:baseline;gap:6px"><span class="cond num" style="font-size:28px;font-weight:700;line-height:1">2:00</span><span style="font-size:14px;font-weight:600">p. m.</span></span>
+<span class="cond num" style="font-size:20px;font-weight:700">—</span><span style="font-size:14px;color:#4A5565">Sin cupos</span></button><button aria-pressed="false" style="min-height:84px;border:1px solid #DDE3EC;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;color:#0D1B2E;background:#FFFFFF;">
+<span style="display:flex;align-items:baseline;gap:6px"><span class="cond num" style="font-size:28px;font-weight:700;line-height:1">3:00</span><span style="font-size:14px;font-weight:600">p. m.</span></span>
+<span class="cond num" style="font-size:20px;font-weight:700">$65.000</span><span style="font-size:14px;color:#085D3A">Queda 1</span></button><button aria-pressed="true" style="min-height:84px;border:1px solid #DDE3EC;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;color:#0D1B2E;background:#96C8DB;border-color:#96C8DB;">
+<span style="display:flex;align-items:baseline;gap:6px"><span class="cond num" style="font-size:28px;font-weight:700;line-height:1">4:00</span><span style="font-size:14px;font-weight:600">p. m.</span></span>
+<span class="cond num" style="font-size:20px;font-weight:700">$65.000</span><span style="font-size:14px;color:#0D1B2E">2 libres · elegida</span></button><button aria-pressed="false" style="min-height:84px;border:1px solid #DDE3EC;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;color:#0D1B2E;background:#FFF8E6;border-style:dashed;border-color:#DC6803;color:#4A5565;">
+<span style="display:flex;align-items:baseline;gap:6px"><span class="cond num" style="font-size:28px;font-weight:700;line-height:1">5:00</span><span style="font-size:14px;font-weight:600">p. m.</span></span>
+<span class="cond num" style="font-size:20px;font-weight:700">—</span><span style="font-size:14px;color:#93370D">Recién tomada</span></button></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px dashed #A9B4C4;border-radius:10px;color:#4A5565">
+  <span class="cond" style="font-size:22px;font-weight:700;width:24px;text-align:center">4</span>
+  <span style="display:flex;flex-direction:column"><span style="font-size:16px;font-weight:600;color:#0D1B2E">Cancha</span><span style="font-size:14px">Eliges en el plano del club</span></span>
+</div>
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px dashed #A9B4C4;border-radius:10px;color:#4A5565">
+  <span class="cond" style="font-size:22px;font-weight:700;width:24px;text-align:center">5</span>
+  <span style="display:flex;flex-direction:column"><span style="font-size:16px;font-weight:600;color:#0D1B2E">Tus datos</span><span style="font-size:14px">Nombre, celular y correo. Sin crear cuenta.</span></span>
+</div>
+  </div>
+  <aside aria-label="Resumen de tu reserva" style="flex:1 1 320px;max-width:380px;background:#0D1B2E;color:#FFFFFF;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:4px;position:sticky;top:24px">
+    <span class="cond" style="font-size:24px;font-weight:800">Tu reserva</span>
+    <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #22324A;font-size:15px"><span style="color:#C9D2DE">Día</span><span style="font-weight:600;text-align:right">Jueves 18 de diciembre</span></div><div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #22324A;font-size:15px"><span style="color:#C9D2DE">Deporte</span><span style="font-weight:600;text-align:right">Pádel · 1 hora</span></div><div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #22324A;font-size:15px"><span style="color:#C9D2DE">Hora</span><span style="font-weight:600;text-align:right">4:00 a 5:00 p. m.</span></div><div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #22324A;font-size:15px"><span style="color:#C9D2DE">Cancha</span><span style="font-weight:600;text-align:right">La eliges en el siguiente paso</span></div>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:14px 0 10px;border-top:1px solid #22324A"><span style="font-size:15px;color:#C9D2DE">Total</span><span class="cond num" style="font-size:44px;font-weight:800;line-height:1;color:#96C8DB">$65.000</span></div>
+    <a href="#" style="height:54px;border-radius:10px;background:#96C8DB;color:#0D1B2E;font-size:17px;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px">Elegir cancha<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+    <span style="font-size:14px;color:#C9D2DE;text-align:center;padding-top:8px">Pagas en el club. Sin crear cuenta.</span>
+  </aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -3,11 +3,12 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  ViewChild,
   computed,
   inject,
   signal
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
@@ -36,15 +37,46 @@ import { ClubStatsViewComponent } from '../../components/stats-view/club-stats-v
 import { ClubLocationManagerComponent } from '../../components/location-manager/club-location-manager.component';
 import { COUNTRY_DIAL_CODES, DEFAULT_DIAL_CODE } from '../../../../core/constants/country-codes';
 import { ClubNotificationService, ClubNotification } from '../../../../core/services/club-notification.service';
+import {
+  courtLabel,
+  courtParts,
+  durationLabel,
+  formatMoney,
+  fromMinutes,
+  initials,
+  isoToLocal,
+  longDate,
+  parseYmd,
+  shortDate,
+  timeRange,
+  toMinutes,
+  clockText
+} from '../../../../shared/format';
+import { sportLabel } from '../../../../shared/sports';
+import { IconName } from '../../../../shared/ui/icons';
+import { BLOCK_KINDS, blockKindInfo } from '../../../../shared/block-kinds';
+import { KDrawerComponent } from '../../../../shared/ui/k-drawer.component';
+import { KIconComponent } from '../../../../shared/ui/k-icon.component';
+import { KLogoComponent } from '../../../../shared/ui/k-logo.component';
+import { KModalComponent } from '../../../../shared/ui/k-modal.component';
+import { KSwitchComponent } from '../../../../shared/ui/k-switch.component';
+import { KStatus, KStatusTagComponent } from '../../../../shared/ui/k-status-tag.component';
 
-export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'staff' | 'stats' | 'location';
+export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'announcements' | 'staff' | 'stats' | 'location';
 
 @Component({
   selector: 'app-club-dashboard',
   standalone: true,
   imports: [
     CommonModule,
+    NgTemplateOutlet,
     FormsModule,
+    KDrawerComponent,
+    KIconComponent,
+    KLogoComponent,
+    KModalComponent,
+    KSwitchComponent,
+    KStatusTagComponent,
     ClubTimelineViewComponent,
     ClubCourtsManagerComponent,
     ClubLayoutEditorComponent,
@@ -55,447 +87,84 @@ export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'st
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-screen bg-white text-slate-900 flex flex-col selection:bg-[#0056FB] selection:text-white relative overflow-hidden font-sans">
-      <!-- Clean Luminous Ambient Glow -->
-      <div class="ambient-lighting"></div>
-
-      <!-- LIVE NEW BOOKING FLOATING TOAST -->
-      @if (newBookingAlert(); as alert) {
-        <div class="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 animate-in slide-in-from-top-4 fade-in duration-300">
-          <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-900/95 text-white shadow-2xl border border-emerald-500/60 flex items-center gap-3 backdrop-blur-md max-w-sm ring-4 ring-emerald-500/10">
-            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shrink-0 animate-bounce">
-              🔔
-            </div>
-            <div class="min-w-0 pr-1">
-              <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                <span>¡Nueva Reserva en Vivo!</span>
-              </div>
-              <div class="text-sm font-semibold text-white truncate font-sans">
-                {{ alert.customerName }}
-              </div>
-              <div class="text-xs text-slate-300 font-mono">
-                {{ alert.timeStr }} {{ alert.courtName ? '• ' + alert.courtName : '' }}
-              </div>
-            </div>
-            <button
-              type="button"
-              (click)="newBookingAlert.set(null)"
-              class="text-slate-400 hover:text-white p-1 text-sm shrink-0"
-              title="Cerrar notificación"
-            >
-              ✕
-            </button>
-          </div>
+    <div class="min-h-screen bg-surface text-ink">
+      <!-- Riel de secciones (escritorio) -->
+      <nav class="k-rail fixed inset-y-0 left-0 z-30 hidden overflow-y-auto lg:flex" aria-label="Secciones del club">
+        <div class="flex justify-center pb-4 pt-1"><k-logo [size]="40" [wordmark]="false" [inverted]="true" /></div>
+        @for (item of navItems(); track item.tab) {
+          <a [attr.href]="'#' + item.tab" [attr.aria-current]="activeTab() === item.tab ? 'page' : null" (click)="selectTab(item.tab, $event)">
+            <k-icon [name]="item.icon" [size]="24" />
+            {{ item.label }}
+          </a>
+        }
+        <div class="mt-auto flex flex-col gap-1 pt-4">
+          <a href="#compartir" (click)="openShareFromNav($event)"><k-icon name="share" [size]="24" /> Compartir</a>
+          <a href="#salir" (click)="logoutFromNav($event)"><k-icon name="log-out" [size]="24" /> Salir</a>
         </div>
-      }
+      </nav>
 
-      <!-- Top Architectural Navbar -->
-      <header class="border-b border-slate-200/80 bg-white/90 backdrop-blur-xl sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
-          <div class="flex items-center gap-3 sm:gap-4">
-            <img src="logo-mark.svg" alt="Canchariane" class="w-8 h-8 sm:w-10 sm:h-10 rounded-2xl shadow-xs shrink-0" />
-            <div>
-              <div class="flex items-center gap-2">
-                <h1 class="font-display font-semibold text-slate-900 text-xs sm:text-base tracking-wide truncate max-w-[150px] sm:max-w-none">
-                  Panel de Operaciones
-                </h1>
-                <span class="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-blue-50 text-[#0056FB] border border-blue-200 text-[10px] font-mono tracking-wider uppercase items-center gap-1.5">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#0056FB] animate-pulse"></span>
-                  En Vivo
-                </span>
-              </div>
-              <p class="text-[10px] sm:text-[11px] text-slate-500 font-mono tracking-wider uppercase truncate max-w-[180px] sm:max-w-none">
-                {{ isOwnerOrAdmin() ? 'Administrador' : 'Recepcionista' }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Controls & Profile -->
-          <div class="flex items-center gap-2 sm:gap-3">
-            <!-- Share Public Portal Button -->
-            <button
-              type="button"
-              (click)="openShareModal()"
-              class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-blue-200 bg-blue-50/80 hover:bg-blue-100 text-[#0056FB] font-mono text-xs font-semibold tracking-wider flex items-center gap-1.5 transition-all shadow-xs active:scale-95"
-              title="Compartir link del portal de reservas de este club"
-            >
-              <span class="text-sm">🔗</span>
-              <span class="hidden sm:inline">Compartir Portal</span>
-            </button>
-
-            <!-- Notification Bell Button & Dropdown (Facebook Style) -->
-            <div class="relative">
-              <button
-                type="button"
-                (click)="toggleNotificationsPanel()"
-                class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 transition-all shadow-xs active:scale-95 cursor-pointer"
-                [class.border-blue-600]="showNotificationsPanel()"
-                [class.bg-blue-50]="showNotificationsPanel()"
-                title="Centro de Notificaciones"
-              >
-                <span class="text-base sm:text-lg">🔔</span>
-                @if (unreadWebNotifsCount() > 0) {
-                  <span class="absolute -top-1 -right-1 px-1.5 min-w-5 h-5 bg-rose-600 text-white rounded-full text-[10px] font-mono font-bold flex items-center justify-center shadow-md animate-pulse" title="Nuevas reservas web">
-                    {{ unreadWebNotifsCount() > 99 ? '99+' : unreadWebNotifsCount() }}
-                  </span>
-                } @else if (unreadNotifsCount() > 0) {
-                  <span class="absolute -top-1 -right-1 px-1.5 min-w-4 h-4 bg-slate-500 text-white rounded-full text-[9px] font-mono font-bold flex items-center justify-center shadow-xs" title="Notificaciones internas">
-                    {{ unreadNotifsCount() > 99 ? '99+' : unreadNotifsCount() }}
-                  </span>
-                }
-              </button>
-
-              <!-- Facebook-style Notification Dropdown Flyout -->
-              @if (showNotificationsPanel()) {
-                <!-- Transparent backdrop to close when clicking outside -->
-                <div class="fixed inset-0 z-40 cursor-default" (click)="showNotificationsPanel.set(false)"></div>
-
-                <div
-                  class="fixed inset-x-2 top-20 sm:top-12 sm:absolute sm:inset-auto sm:right-0 z-50 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[80vh] sm:max-h-[500px] overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-                >
-                  <!-- Header -->
-                  <div class="p-3.5 sm:p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/90">
-                    <div class="flex items-center gap-2">
-                      <span class="text-base">🔔</span>
-                      <h3 class="font-bold text-slate-900 text-sm font-sans">Notificaciones</h3>
-                      @if (unreadWebNotifsCount() > 0) {
-                        <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-mono font-bold">
-                          {{ unreadWebNotifsCount() }} web nuevas
-                        </span>
-                      } @else if (unreadNotifsCount() > 0) {
-                        <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-mono font-bold">
-                          {{ unreadNotifsCount() }} nuevas
-                        </span>
-                      }
-                    </div>
-                    <div class="flex items-center gap-2">
-                      @if (notifications().length > 0) {
-                        <button
-                          type="button"
-                          (click)="markAllNotificationsRead()"
-                          class="text-[11px] font-mono text-[#0056FB] hover:text-[#0048d6] font-medium transition-colors"
-                        >
-                          Marcar leídas
-                        </button>
-                      }
-                      <button
-                        type="button"
-                        (click)="showNotificationsPanel.set(false)"
-                        class="text-slate-400 hover:text-slate-700 p-1 text-sm rounded-lg hover:bg-slate-100"
-                        title="Cerrar panel"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Filter Tabs: Web (Default) / Internas / Todas -->
-                  <div class="p-1.5 bg-slate-100/90 border-b border-slate-200/80 flex items-center gap-1 text-xs">
-                    <button
-                      type="button"
-                      (click)="notifFilter.set('web')"
-                      class="flex-1 py-1 px-2 rounded-lg text-xs font-sans flex items-center justify-center gap-1 transition-all cursor-pointer"
-                      [class.bg-white]="notifFilter() === 'web'"
-                      [class.text-blue-700]="notifFilter() === 'web'"
-                      [class.shadow-xs]="notifFilter() === 'web'"
-                      [class.font-semibold]="notifFilter() === 'web'"
-                      [class.text-slate-600]="notifFilter() !== 'web'"
-                    >
-                      <span>🌐 Solo Web</span>
-                      <span
-                        class="text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold"
-                        [ngClass]="notifFilter() === 'web' ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-500'"
-                      >
-                        {{ webNotifsCount() }}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      (click)="notifFilter.set('internal')"
-                      class="flex-1 py-1 px-2 rounded-lg text-xs font-sans flex items-center justify-center gap-1 transition-all cursor-pointer"
-                      [class.bg-white]="notifFilter() === 'internal'"
-                      [class.text-slate-900]="notifFilter() === 'internal'"
-                      [class.shadow-xs]="notifFilter() === 'internal'"
-                      [class.font-semibold]="notifFilter() === 'internal'"
-                      [class.text-slate-600]="notifFilter() !== 'internal'"
-                    >
-                      <span>🏢 Internas</span>
-                      <span
-                        class="text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold"
-                        [ngClass]="notifFilter() === 'internal' ? 'bg-slate-200 text-slate-800' : 'bg-slate-200 text-slate-500'"
-                      >
-                        {{ internalNotifsCount() }}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      (click)="notifFilter.set('all')"
-                      class="py-1 px-2.5 rounded-lg text-xs font-sans flex items-center justify-center gap-1 transition-all cursor-pointer"
-                      [class.bg-white]="notifFilter() === 'all'"
-                      [class.text-slate-900]="notifFilter() === 'all'"
-                      [class.shadow-xs]="notifFilter() === 'all'"
-                      [class.font-semibold]="notifFilter() === 'all'"
-                      [class.text-slate-600]="notifFilter() !== 'all'"
-                    >
-                      <span>Todas</span>
-                      <span
-                        class="text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold"
-                        [ngClass]="notifFilter() === 'all' ? 'bg-slate-200 text-slate-800' : 'bg-slate-200 text-slate-500'"
-                      >
-                        {{ notifications().length }}
-                      </span>
-                    </button>
-                  </div>
-
-                  <!-- Notification List -->
-                  <div class="overflow-y-auto divide-y divide-slate-100 flex-1">
-                    @if (filteredNotifications().length === 0) {
-                      <div class="p-8 text-center text-slate-400 font-mono text-xs flex flex-col items-center gap-2">
-                        <span class="text-3xl">📭</span>
-                        @if (notifFilter() === 'web') {
-                          <span>No hay reservas de clientes por el portal web</span>
-                        } @else if (notifFilter() === 'internal') {
-                          <span>No hay reservas creadas internamente</span>
-                        } @else {
-                          <span>No tienes notificaciones recientes</span>
-                        }
-                      </div>
-                    } @else {
-                      @for (n of filteredNotifications(); track n.id) {
-                        <div
-                          (click)="handleNotificationClick(n)"
-                          class="p-3.5 hover:bg-blue-50 cursor-pointer transition-colors flex items-start gap-3 relative text-left"
-                          [class.bg-blue-50]="!n.read"
-                        >
-                          <!-- Icon Indicator -->
-                          <div
-                            class="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 shadow-2xs mt-0.5"
-                            [ngClass]="{
-                              'bg-blue-100 text-blue-700': n.type === 'booking_public',
-                              'bg-purple-100 text-purple-700': n.type === 'booking_admin',
-                              'bg-emerald-100 text-emerald-700': n.type === 'booking_staff',
-                              'bg-rose-100 text-rose-700': n.type === 'booking_cancelled'
-                            }"
-                          >
-                            {{ n.type === 'booking_public' ? '🌐' : (n.type === 'booking_admin' ? '🏢' : (n.type === 'booking_staff' ? '📋' : '❌')) }}
-                          </div>
-
-                          <!-- Content -->
-                          <div class="flex-1 min-w-0 pr-2">
-                            <div class="flex items-center justify-between gap-1">
-                              <span class="text-xs font-semibold text-slate-900 truncate">
-                                {{ n.title }}
-                              </span>
-                              @if (!n.read) {
-                                <span class="w-2 h-2 rounded-full bg-[#0056FB] shrink-0" title="No leída"></span>
-                              }
-                            </div>
-                            <p class="text-xs text-slate-600 font-sans mt-0.5 line-clamp-2">
-                              {{ n.message }}
-                            </p>
-                            <div class="flex items-center gap-1.5 mt-1 text-[10px] font-mono text-slate-400 flex-wrap">
-                              <span>{{ formatNotifTimeAgo(n.timestamp) }}</span>
-                              @if (n.courtName) {
-                                <span>• {{ n.courtName }}</span>
-                              }
-                              @if (n.timeStr) {
-                                <span>• {{ n.timeStr }}</span>
-                              }
-                              @if (n.origin) {
-                                <span
-                                  class="uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded text-[9px]"
-                                  [ngClass]="n.origin === 'public' ? 'bg-blue-50 text-blue-700 border border-blue-200' : (n.origin === 'admin' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200')"
-                                >
-                                  {{ n.origin === 'public' ? 'Web Pública' : (n.origin === 'admin' ? 'Admin' : 'Mostrador') }}
-                                </span>
-                              }
-                            </div>
-                          </div>
-                        </div>
-                      }
-                    }
-                  </div>
-
-                  <!-- Footer -->
-                  @if (notifications().length > 0) {
-                    <div class="p-2.5 border-t border-slate-100 bg-slate-50/80 text-center">
-                      <button
-                        type="button"
-                        (click)="clearAllNotifications()"
-                        class="text-[11px] font-mono text-slate-400 hover:text-rose-600 transition-colors"
-                      >
-                        Limpiar historial
-                      </button>
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-
-            <div class="flex items-center gap-2 pl-2 sm:pl-3 border-l border-slate-200">
-              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-mono font-medium text-slate-700 shadow-xs" [title]="authStore.currentUser()?.email || ''">
-                {{ authStore.userInitials() }}
-              </div>
-              <button
-                type="button"
-                (click)="logout()"
-                class="text-xs uppercase tracking-wider font-mono text-slate-500 hover:text-slate-950 transition-colors px-1 py-1"
-                title="Cerrar sesión"
-              >
-                <span class="hidden sm:inline">Salir</span>
-                <span class="sm:hidden text-sm">🚪</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab Navigation Bar with smooth horizontal touch scrolling -->
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-1.5 sm:py-2 border-t border-slate-100 font-mono text-xs scrollbar-none snap-x">
-          <!-- Timeline Tab (Visible to Staff and Admins) -->
-          <button
-            type="button"
-            (click)="activeTab.set('timeline')"
-            [class.bg-[#0056FB]]="activeTab() === 'timeline'"
-            [class.text-white]="activeTab() === 'timeline'"
-            [class.shadow-xs]="activeTab() === 'timeline'"
-            [class.text-slate-600]="activeTab() !== 'timeline'"
-            class="px-3.5 py-2 rounded-xl hover:bg-slate-100 transition-all flex items-center gap-2 shrink-0 font-medium"
-          >
-            <span>📅</span>
-            <span>Agenda & Recepción</span>
-          </button>
-
-          <!-- Admin-Only Management Tabs -->
-          @if (isOwnerOrAdmin()) {
-            <button
-              type="button"
-              (click)="activeTab.set('courts')"
-              [class.bg-[#0056FB]]="activeTab() === 'courts'"
-              [class.text-white]="activeTab() === 'courts'"
-              [class.shadow-xs]="activeTab() === 'courts'"
-              [class.text-slate-600]="activeTab() !== 'courts'"
-              class="px-3.5 py-2 rounded-xl hover:bg-slate-100 transition-all flex items-center gap-2 shrink-0 font-medium"
-            >
-              <span>🎾</span>
-              <span>Canchas</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="activeTab.set('layout')"
-              [class.bg-[#0056FB]]="activeTab() === 'layout'"
-              [class.text-white]="activeTab() === 'layout'"
-              [class.shadow-xs]="activeTab() === 'layout'"
-              [class.text-slate-600]="activeTab() !== 'layout'"
-              class="px-3.5 py-2 rounded-xl hover:bg-slate-100 transition-all flex items-center gap-2 shrink-0 font-medium"
-            >
-              <span>🗺️</span>
-              <span>Diseñador de Mapa</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="activeTab.set('hours')"
-              [class.bg-[#0056FB]]="activeTab() === 'hours'"
-              [class.text-white]="activeTab() === 'hours'"
-              [class.shadow-xs]="activeTab() === 'hours'"
-              [class.text-slate-600]="activeTab() !== 'hours'"
-              class="px-3.5 py-2 rounded-xl hover:bg-slate-100 transition-all flex items-center gap-2 shrink-0 font-medium"
-            >
-              <span>⏰</span>
-              <span>Horarios & Duraciones</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="activeTab.set('staff')"
-              [class.bg-[#0056FB]]="activeTab() === 'staff'"
-              [class.text-white]="activeTab() === 'staff'"
-              [class.shadow-xs]="activeTab() === 'staff'"
-              [class.text-slate-600]="activeTab() !== 'staff'"
-              class="px-3.5 py-2 rounded-xl hover:bg-slate-100 transition-all flex items-center gap-2 shrink-0 font-medium"
-            >
-              <span>👥</span>
-              <span>Personal & Recepcionistas</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="activeTab.set('stats')"
-              [class.bg-[#0056FB]]="activeTab() === 'stats'"
-              [class.text-white]="activeTab() === 'stats'"
-              [class.shadow-xs]="activeTab() === 'stats'"
-              [class.text-slate-600]="activeTab() !== 'stats'"
-              class="px-3.5 py-2 rounded-xl hover:bg-slate-100 transition-all flex items-center gap-2 shrink-0 font-medium"
-            >
-              <span>📊</span>
-              <span>Estadísticas</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="activeTab.set('location')"
-              [class.bg-[#0056FB]]="activeTab() === 'location'"
-              [class.text-white]="activeTab() === 'location'"
-              [class.shadow-xs]="activeTab() === 'location'"
-              [class.text-slate-600]="activeTab() !== 'location'"
-              class="px-3.5 py-2 rounded-xl hover:bg-slate-100 transition-all flex items-center gap-2 shrink-0 font-medium"
-            >
-              <span>📍</span>
-              <span>Ubicación & Sede</span>
-            </button>
+      <div class="min-w-0 lg:pl-24">
+        <!-- Encabezado (celular) -->
+        <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface-raised px-4 py-2 lg:hidden">
+          @if (clubInfo()?.logo_url) {
+            <img [src]="clubInfo()?.logo_url" alt="" class="size-9 shrink-0 rounded-md object-cover" />
+          } @else {
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-ink text-label font-bold text-surface-raised" aria-hidden="true">{{ clubInitials() }}</span>
           }
-        </div>
-      </header>
+          <p class="m-0 min-w-0 flex-1 truncate font-display text-display-md uppercase">{{ sectionTitle() }}</p>
+          <ng-container *ngTemplateOutlet="bell" />
+        </header>
 
-      <!-- Main Content Container -->
-      <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8 w-full flex-1 space-y-4 sm:space-y-6 relative z-10 pb-24 sm:pb-8">
-        <!-- Toast Feedback Message -->
-        @if (feedbackMessage()) {
-          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between font-mono animate-in fade-in">
-            <span>{{ feedbackMessage() }}</span>
-            <button type="button" (click)="feedbackMessage.set(null)" class="text-emerald-600 hover:text-emerald-950 font-bold">✕</button>
-          </div>
-        }
-
-        <!-- Inline Error Banner -->
-        @if (errorMessage()) {
-          <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between font-mono animate-in fade-in">
-            <div class="flex items-center gap-2">
-              <span class="text-rose-500 font-bold">⚠️</span>
-              <span>{{ errorMessage() }}</span>
+        <main class="mx-auto w-full max-w-[1600px] px-4 pb-24 pt-3 lg:px-8 lg:pb-10 lg:pt-6">
+          @if (activeTab() !== 'timeline') {
+            <div class="mb-3 lg:mb-4 hidden items-center justify-between gap-3 lg:gap-4 lg:flex">
+              <div>
+                <p class="m-0 text-label font-semibold text-ink-muted">{{ clubName() }}</p>
+                <h1 class="m-0 font-display text-display-lg uppercase leading-none">{{ sectionTitle() }}</h1>
+              </div>
+              <ng-container *ngTemplateOutlet="bell" />
             </div>
-            <button type="button" (click)="errorMessage.set(null)" class="text-rose-600 hover:text-rose-950 font-bold">✕</button>
-          </div>
-        }
+          }
 
-        <!-- Active View Switcher -->
-        @if (activeTab() === 'timeline') {
-          <app-club-timeline-view
-            [courts]="courts()"
-            [bookings]="bookings()"
-            [blocks]="blocks()"
-            [currentDate]="currentDate()"
-            [formattedDateDisplay]="formattedDateDisplay()"
-            [businessHours]="businessHours()"
-            [isSyncing]="isSyncing()"
-            (refreshClicked)="manualRefresh()"
-            (dayChanged)="navigateDay($event)"
-            (dateSelected)="setDate($event)"
-            (todayClicked)="goToToday()"
-            (openNewBookingModal)="openNewBookingModal()"
-            (openNewBlockModal)="openNewBlockModal($event)"
-            (openShareModal)="openShareModal()"
-            (slotClicked)="openSlotBooking($event.courtId, $event.hourStr, $event.dateStr)"
-            (selectBooking)="openBookingDetails($event)"
-            (selectBlock)="openBlockDetails($event)"
-          />
-        }
+          @if (feedbackMessage() && !hasOpenPanel()) {
+            <p class="k-alert k-alert--success mb-3 mt-0" role="status">
+              <k-icon name="check" />
+              <span class="flex-1">{{ feedbackMessage() }}</span>
+              <button type="button" class="k-btn k-btn--ghost k-btn--icon -my-2 -mr-2 text-pagado-fg" aria-label="Cerrar aviso" (click)="feedbackMessage.set(null)"><k-icon name="close" [size]="18" /></button>
+            </p>
+          }
+          @if (errorMessage() && !hasOpenPanel()) {
+            <p class="k-alert k-alert--danger mb-3 mt-0" role="alert">
+              <k-icon name="circle-alert" />
+              <span class="flex-1">{{ errorMessage() }}</span>
+              <button type="button" class="k-btn k-btn--ghost k-btn--icon -my-2 -mr-2 text-cancelada-fg" aria-label="Cerrar aviso" (click)="errorMessage.set(null)"><k-icon name="close" [size]="18" /></button>
+            </p>
+          }
 
-        @if (activeTab() === 'courts' && isOwnerOrAdmin()) {
+          @if (activeTab() === 'timeline') {
+            <app-club-timeline-view
+              [courts]="courts()"
+              [bookings]="bookings()"
+              [blocks]="blocks()"
+              [currentDate]="currentDate()"
+              [businessHours]="businessHours()"
+              [clubName]="clubName()"
+              [isSyncing]="isSyncing()"
+              (refreshClicked)="manualRefresh()"
+              (dayChanged)="navigateDay($event)"
+              (dateSelected)="setDate($event)"
+              (todayClicked)="goToToday()"
+              (openNewBookingModal)="openNewBookingModal()"
+              (openBlockModal)="openNewBlockModal()"
+              (slotClicked)="openSlotBooking($event.courtId, $event.hourStr, $event.dateStr)"
+              (selectBooking)="openBookingDetails($event)"
+              (selectBlock)="openBlockDetails($event)"
+            >
+              <span toolbar-end class="contents"><ng-container *ngTemplateOutlet="bell" /></span>
+            </app-club-timeline-view>
+          }
+
+          @if (activeTab() === 'courts' && isOwnerOrAdmin()) {
           <app-club-courts-manager
             [courts]="courts()"
             (saveCourt)="handleSaveCourt($event)"
@@ -503,7 +172,7 @@ export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'st
           />
         }
 
-        @if (activeTab() === 'layout' && isOwnerOrAdmin()) {
+          @if (activeTab() === 'layout' && isOwnerOrAdmin()) {
           <app-club-layout-editor
             [courts]="courts()"
             [initialLayout]="layoutData()"
@@ -512,341 +181,156 @@ export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'st
           />
         }
 
-        @if (activeTab() === 'hours' && isOwnerOrAdmin()) {
-          <div class="space-y-6">
-            <!-- Rental Durations & Booking Step Policy Card -->
-            <div class="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-6">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <h2 class="font-serif italic text-xl text-slate-900">Duraciones de Alquiler & Lapsos</h2>
-                    <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0056FB] border border-blue-200 text-[10px] font-mono tracking-wider uppercase font-medium">
-                      Políticas de Reserva
-                    </span>
-                  </div>
-                  <p class="text-xs text-slate-500 mt-1">
-                    Controla qué opciones de duración ofrece tu club a los clientes en el portal público (ej. solo por horas, o permitir 30m, 90m, etc.).
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  [disabled]="isSavingSettings()"
-                  (click)="handleSaveSettings()"
-                  class="px-5 py-2.5 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] disabled:opacity-50 text-white font-mono text-xs font-semibold tracking-wider flex items-center justify-center gap-2 shadow-xs transition-all active:scale-95 shrink-0"
-                >
-                  @if (isSavingSettings()) {
-                    <span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    <span>Guardando...</span>
-                  } @else {
-                    <span>💾 Guardar Políticas</span>
-                  }
-                </button>
-              </div>
-
-              <!-- Durations Allowed Selector -->
-              <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block">
-                    1. Duraciones Habilitadas para Alquiler
-                  </label>
-                  <span class="text-xs text-slate-400 font-mono">
-                    {{ settingsAllowedDurations().length }} de {{ allDurationChoices.length }} activas
-                  </span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                  @for (choice of allDurationChoices; track choice.minutes) {
-                    @let isEnabled = settingsAllowedDurations().includes(choice.minutes);
-                    <button
-                      type="button"
-                      (click)="toggleDuration(choice.minutes)"
-                      class="p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between"
-                      [ngClass]="isEnabled
-                        ? 'bg-blue-50/70 border-[#0056FB] text-slate-900 shadow-xs ring-1 ring-[#0056FB]/20'
-                        : 'bg-slate-50/50 border-slate-200 text-slate-400 hover:border-slate-300 hover:bg-slate-50'"
-                    >
-                      <div class="flex items-center justify-between w-full mb-1">
-                        <span class="text-sm font-semibold tracking-tight">{{ choice.label }}</span>
-                        <span class="text-xs font-mono font-bold" [class.text-[#0056FB]]="isEnabled" [class.text-slate-300]="!isEnabled">
-                          {{ isEnabled ? '✓ Habilitada' : '— Desactivada' }}
-                        </span>
-                      </div>
-                      <span class="text-[10px] font-mono uppercase tracking-wider opacity-70">{{ choice.sub }}</span>
-                    </button>
-                  }
-                </div>
-              </div>
-
-              <!-- Default Duration & Step Settings -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-3 border-t border-slate-100">
-                <div>
-                  <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-1.5">
-                    2. Duración Predeterminada al Reservar
-                  </label>
-                  <select
-                    [ngModel]="settingsDefaultDuration()"
-                    (ngModelChange)="settingsDefaultDuration.set(+$event)"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  >
-                    @for (d of settingsAllowedDurations(); track d) {
-                      <option [value]="d">{{ d }} minutos ({{ d === 60 ? '1 hora' : d === 90 ? '1.5 h' : d === 120 ? '2 h' : d === 30 ? '0.5 h' : (d/60) + ' h' }})</option>
-                    }
-                  </select>
-                  <p class="text-[11px] text-slate-400 mt-1">La opción preseleccionada cuando un cliente ingresa al portal.</p>
-                </div>
-
-                <div>
-                  <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-1.5">
-                    3. Lapsos de Inicio Predeterminados
-                  </label>
-                  <select
-                    [ngModel]="settingsSlotStep()"
-                    (ngModelChange)="settingsSlotStep.set($event)"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  >
-                    <option [ngValue]="null">En punto según duración (Recomendado: 06:00, 07:00, 08:00...)</option>
-                    <option [ngValue]="30">Cada 30 minutos (06:00, 06:30, 07:00, 07:30...)</option>
-                    <option [ngValue]="60">Forzar cada hora en punto (60m)</option>
-                  </select>
-                  <p class="text-[11px] text-slate-400 mt-1">Controla cómo se generan los intervalos de horario en la parrilla.</p>
-                </div>
-              </div>
-
-              <!-- Court Selection Mode (Manual vs Automatic) -->
-              <div class="pt-4 border-t border-slate-100">
-                <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-2">
-                  4. Modo de Selección de Cancha para el Cliente
-                </label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    (click)="settingsCourtSelectionMode.set('manual')"
-                    class="p-4 rounded-2xl border text-left transition-all"
-                    [ngClass]="settingsCourtSelectionMode() === 'manual'
-                      ? 'bg-blue-50/50 border-[#0056FB] text-slate-900 shadow-xs'
-                      : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'"
-                  >
-                    <div class="flex items-center justify-between mb-1">
-                      <span class="text-sm font-semibold">🗺️ Selección en Plano / Lista</span>
-                      <span class="text-xs font-mono font-bold" [class.text-[#0056FB]]="settingsCourtSelectionMode() === 'manual'">
-                        {{ settingsCourtSelectionMode() === 'manual' ? '✓ Activo' : '' }}
-                      </span>
-                    </div>
-                    <p class="text-xs text-slate-500 font-light">
-                      El cliente elige la cancha física exacta en el plano interactivo. Ideal para clubes con canchas variadas o techadas.
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    (click)="settingsCourtSelectionMode.set('by_category')"
-                    class="p-4 rounded-2xl border text-left transition-all"
-                    [ngClass]="settingsCourtSelectionMode() === 'by_category'
-                      ? 'bg-blue-50/50 border-[#0056FB] text-slate-900 shadow-xs'
-                      : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'"
-                  >
-                    <div class="flex items-center justify-between mb-1">
-                      <span class="text-sm font-semibold">⚡ Por Modalidad y Cupos (Auto-asignada)</span>
-                      <span class="text-xs font-mono font-bold" [class.text-[#0056FB]]="settingsCourtSelectionMode() === 'by_category'">
-                        {{ settingsCourtSelectionMode() === 'by_category' ? '✓ Activo' : '' }}
-                      </span>
-                    </div>
-                    <p class="text-xs text-slate-500 font-light">
-                      El cliente elige solo la modalidad y horario. El sistema auto-asigna una cancha libre. Ideal para clubes con canchas homogéneas (ej. Fútbol 5).
-                    </p>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- PUBLICIDAD, CAMPEONATOS Y AVISOS DEL CLUB -->
-            <div class="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-6">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                <div>
-                  <div class="flex items-center gap-2 mb-1">
-                    <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
-                    <span class="font-mono text-[10px] tracking-widest uppercase text-purple-600 font-semibold">Anuncios & Difusión</span>
-                  </div>
-                  <h3 class="font-serif italic text-xl text-slate-900">Publicidad y Campeonatos para Visitantes</h3>
-                  <p class="text-xs text-slate-500 font-light mt-0.5">
-                    Muestra un banner o ventana emergente al entrar al portal público para promocionar torneos, avisos o patrocinios, con enlace directo a WhatsApp del encargado.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  (click)="handleSaveSettings()"
-                  [disabled]="isSavingSettings()"
-                  class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-mono text-xs font-semibold uppercase tracking-wider transition-all shadow-sm active:scale-95 disabled:opacity-50 flex items-center gap-2 self-start sm:self-auto shrink-0"
-                >
-                  @if (isSavingSettings()) {
-                    <span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    <span>Guardando...</span>
-                  } @else {
-                    <span>💾 Guardar Publicidad</span>
-                  }
-                </button>
-              </div>
-
-              <!-- Toggle Active -->
-              <div class="p-4 rounded-2xl border transition-all flex items-center justify-between gap-4"
-                [ngClass]="announcementActive() ? 'bg-purple-50/60 border-purple-200' : 'bg-slate-50/70 border-slate-200'">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-base">{{ announcementActive() ? '📢' : '💤' }}</span>
-                    <span class="text-sm font-semibold text-slate-900">
-                      {{ announcementActive() ? 'Publicidad Activa en el Portal' : 'Publicidad Desactivada' }}
-                    </span>
-                  </div>
-                  <p class="text-xs text-slate-500 mt-0.5">
-                    {{ announcementActive() 
-                      ? 'Los visitantes verán este anuncio al abrir el enlace de reservas de tu club.' 
-                      : 'Nadie verá el anuncio emergente actualmente.' }}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  (click)="announcementActive.set(!announcementActive())"
-                  class="px-4 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer"
-                  [ngClass]="announcementActive() 
-                    ? 'bg-purple-600 text-white shadow-xs' 
-                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'"
-                >
-                  {{ announcementActive() ? '✓ Activada' : 'Activar' }}
-                </button>
-              </div>
-
-              <!-- Form Fields -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-5" [class.opacity-60]="!announcementActive()">
-                <div>
-                  <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-1.5">
-                    Categoría / Etiqueta del Anuncio
-                  </label>
-                  <select
-                    [ngModel]="announcementTag()"
-                    (ngModelChange)="announcementTag.set($event)"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-purple-600 transition-colors"
-                  >
-                    <option value="Campeonato">🏆 Campeonato</option>
-                    <option value="Torneo Relámpago">⚡ Torneo Relámpago</option>
-                    <option value="Promoción">🏷️ Promoción / Descuento</option>
-                    <option value="Aviso Importante">📢 Aviso Importante</option>
-                    <option value="Evento">🎪 Evento Especial</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-1.5">
-                    Título Principal
-                  </label>
-                  <input
-                    type="text"
-                    [ngModel]="announcementTitle()"
-                    (ngModelChange)="announcementTitle.set($event)"
-                    placeholder="Ej. Gran Torneo Nocturno de Fútbol 5 y Pádel"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-purple-600 transition-colors"
-                  />
-                </div>
-
-                <div class="md:col-span-2">
-                  <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-1.5">
-                    Descripción / Información del Anuncio
-                  </label>
-                  <textarea
-                    [ngModel]="announcementDescription()"
-                    (ngModelChange)="announcementDescription.set($event)"
-                    rows="3"
-                    placeholder="Ej. Premios en efectivo: $2.000.000 al campeón. Inscripciones abiertas hasta el 15 de noviembre. Cupos limitados."
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-purple-600 transition-colors resize-none"
-                  ></textarea>
-                </div>
-
-                <div>
-                  <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-1.5">
-                    URL de Afiche / Imagen (Opcional)
-                  </label>
-                  <input
-                    type="url"
-                    [ngModel]="announcementImageUrl()"
-                    (ngModelChange)="announcementImageUrl.set($event)"
-                    placeholder="https://ejemplo.com/afiche-campeonato.jpg"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-purple-600 transition-colors"
-                  />
-                  <p class="text-[11px] text-slate-400 mt-1">Si dejas este campo vacío, se mostrará un banner elegante sin imagen.</p>
-                </div>
-
-                <div>
-                  <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-1.5">
-                    Tipo de Acción al Cliquear
-                  </label>
-                  <select
-                    [ngModel]="announcementActionType()"
-                    (ngModelChange)="announcementActionType.set($event)"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-purple-600 transition-colors"
-                  >
-                    <option value="whatsapp">💬 WhatsApp del Encargado / Organizador</option>
-                    <option value="link">🌐 Enlace Web Externo</option>
-                    <option value="none">Solo informativo (Sin botón de redirección)</option>
-                  </select>
-                </div>
-
-                @if (announcementActionType() === 'whatsapp') {
-                  <div>
-                    <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-1.5">
-                      Número de WhatsApp del Encargado
-                    </label>
-                    <input
-                      type="tel"
-                      [ngModel]="announcementActionPhone()"
-                      (ngModelChange)="announcementActionPhone.set($event)"
-                      placeholder="Ej. 3123456789 o 573123456789"
-                      class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-purple-600 transition-colors"
-                    />
-                    <p class="text-[11px] text-slate-400 mt-1">El usuario abrirá chat directamente con este número para inscribirse o consultar.</p>
-                  </div>
-                }
-
-                @if (announcementActionType() === 'link') {
-                  <div>
-                    <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-1.5">
-                      URL del Enlace Web
-                    </label>
-                    <input
-                      type="url"
-                      [ngModel]="announcementActionUrl()"
-                      (ngModelChange)="announcementActionUrl.set($event)"
-                      placeholder="https://torneos.ejemplo.com/inscripcion"
-                      class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-purple-600 transition-colors"
-                    />
-                  </div>
-                }
-
-                <div>
-                  <label class="text-[11px] font-mono uppercase tracking-wider text-slate-600 font-semibold block mb-1.5">
-                    Texto del Botón de Contacto
-                  </label>
-                  <input
-                    type="text"
-                    [ngModel]="announcementActionLabel()"
-                    (ngModelChange)="announcementActionLabel.set($event)"
-                    placeholder="Ej. Hablar con el Encargado del Torneo"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-purple-600 transition-colors"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- Business Hours Component -->
+          @if (activeTab() === 'hours' && isOwnerOrAdmin()) {
+          <div class="mb-3 lg:mb-4 flex justify-end">
+            <button type="button" class="k-btn k-btn--brand" [disabled]="isSavingSettings() || isSavingHours()" (click)="saveHoursAndSettings()">
+              <k-icon name="check" /> {{ isSavingSettings() || isSavingHours() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+          </div>
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-3 lg:gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
             <app-club-business-hours-manager
               [hours]="businessHours()"
               [isSaving]="isSavingHours()"
               (save)="handleSaveHours($event)"
             />
+
+            <div class="flex flex-col gap-3 lg:gap-4">
+              <section class="rounded-lg border border-line bg-surface-raised p-3 lg:p-5" aria-labelledby="dur-titulo">
+                <h2 id="dur-titulo" class="m-0 text-title font-bold">Duraciones</h2>
+                <p class="m-0 text-label text-ink-muted">Lo que puede elegir el jugador.</p>
+                <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Duraciones habilitadas">
+                  @for (choice of allDurationChoices; track choice.minutes) {
+                    @let on = settingsAllowedDurations().includes(choice.minutes);
+                    <button
+                      type="button"
+                      class="inline-flex min-h-10 lg:min-h-11 items-center gap-1.5 rounded-md border-2 px-4 text-body-strong"
+                      [class]="on ? 'border-brand-600 bg-brand-50' : 'border-line bg-surface-raised text-ink-muted'"
+                      [attr.aria-pressed]="on"
+                      (click)="toggleDuration(choice.minutes)"
+                    >
+                      @if (on) { <k-icon name="check" [size]="16" [strokeWidth]="2.6" /> }
+                      {{ durationText(choice.minutes) }}
+                    </button>
+                  }
+                </div>
+                @if (settingsAllowedDurations().length > 1) {
+                  <p class="mb-2 mt-3 lg:mt-4 text-body-strong">La que aparece primero</p>
+                  <div class="k-seg" role="group" aria-label="Duración predeterminada">
+                    @for (min of settingsAllowedDurations(); track min) {
+                      <button type="button" [attr.aria-selected]="settingsDefaultDuration() === min" (click)="settingsDefaultDuration.set(min)">{{ durationText(min) }}</button>
+                    }
+                  </div>
+                }
+              </section>
+
+              <section class="rounded-lg border border-line bg-surface-raised p-3 lg:p-5" aria-labelledby="inicio-titulo">
+                <h2 id="inicio-titulo" class="m-0 text-title font-bold">Inicio de los turnos</h2>
+                <div class="k-seg mt-3" role="group" aria-label="Cada cuánto empieza un turno">
+                  <button type="button" [attr.aria-selected]="settingsSlotStep() === null" (click)="settingsSlotStep.set(null)">En punto</button>
+                  <button type="button" [attr.aria-selected]="settingsSlotStep() === 30" (click)="settingsSlotStep.set(30)">Cada 30 min</button>
+                  <button type="button" [attr.aria-selected]="settingsSlotStep() === 60" (click)="settingsSlotStep.set(60)">Cada hora</button>
+                </div>
+                <p class="mb-0 mt-2 text-label text-ink-muted">"En punto" arranca los turnos según su duración: 6:00, 7:00, 8:00…</p>
+              </section>
+
+              <section class="rounded-lg border border-line bg-surface-raised p-3 lg:p-5" aria-labelledby="cancha-titulo">
+                <h2 id="cancha-titulo" class="m-0 text-title font-bold">Elección de cancha</h2>
+                <div class="mt-3 flex flex-col gap-2" role="radiogroup" aria-label="Cómo se elige la cancha">
+                  <button
+                    type="button"
+                    role="radio"
+                    class="flex flex-col rounded-lg border-2 p-3 text-left"
+                    [class]="settingsCourtSelectionMode() === 'manual' ? 'border-brand-600 bg-brand-50' : 'border-line bg-surface-raised'"
+                    [attr.aria-checked]="settingsCourtSelectionMode() === 'manual'"
+                    (click)="settingsCourtSelectionMode.set('manual')"
+                  >
+                    <span class="text-body-strong">La elige el jugador</span>
+                    <span class="text-label text-ink-muted">Ve el plano del club y escoge su cancha. Ideal si tus canchas son distintas o techadas.</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    class="flex flex-col rounded-lg border-2 p-3 text-left"
+                    [class]="settingsCourtSelectionMode() === 'by_category' ? 'border-brand-600 bg-brand-50' : 'border-line bg-surface-raised'"
+                    [attr.aria-checked]="settingsCourtSelectionMode() === 'by_category'"
+                    (click)="settingsCourtSelectionMode.set('by_category')"
+                  >
+                    <span class="text-body-strong">Se asigna sola</span>
+                    <span class="text-label text-ink-muted">El jugador elige deporte y hora, y Kancha le da una cancha libre. Ideal si tus canchas son iguales.</span>
+                  </button>
+                </div>
+              </section>
+            </div>
           </div>
         }
 
-        @if (activeTab() === 'staff' && isOwnerOrAdmin()) {
+          @if (activeTab() === 'announcements' && isOwnerOrAdmin()) {
+          <div class="mb-3 lg:mb-4 flex justify-end">
+            <button type="button" class="k-btn k-btn--brand" [disabled]="isSavingSettings()" (click)="handleSaveSettings()">
+              <k-icon name="check" /> {{ isSavingSettings() ? 'Guardando…' : 'Guardar anuncio' }}
+            </button>
+          </div>
+          <section class="flex max-w-3xl flex-col gap-3 lg:gap-4 rounded-lg border border-line bg-surface-raised p-3 lg:p-5" aria-labelledby="anuncio-titulo">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 id="anuncio-titulo" class="m-0 text-title font-bold">Anuncio en tu portal</h2>
+                <p class="m-0 text-label text-ink-muted">Promociona un torneo, una promoción o un aviso. Los jugadores lo ven al reservar.</p>
+              </div>
+              <k-switch [checked]="announcementActive()" label="Mostrar el anuncio en el portal" (toggled)="announcementActive.set(!announcementActive())" />
+            </div>
+
+            <div class="grid gap-3 lg:gap-4 sm:grid-cols-2">
+              <div class="k-field">
+                <label class="k-label" for="an-etiqueta">Etiqueta</label>
+                <select id="an-etiqueta" name="anEtiqueta" class="k-input" [ngModel]="announcementTag()" (ngModelChange)="announcementTag.set($event)">
+                  @for (t of announcementTags(); track t) { <option [value]="t">{{ t }}</option> }
+                </select>
+              </div>
+              <div class="k-field">
+                <label class="k-label" for="an-titulo">Título</label>
+                <input id="an-titulo" name="anTitulo" class="k-input" type="text" placeholder="Ej: Torneo relámpago de pádel" [ngModel]="announcementTitle()" (ngModelChange)="announcementTitle.set($event)" />
+              </div>
+            </div>
+            <div class="k-field">
+              <label class="k-label" for="an-desc">Descripción</label>
+              <textarea id="an-desc" name="anDesc" rows="3" class="k-input h-auto py-3" placeholder="Ej: Inscripciones abiertas hasta el 15 de noviembre. Cupos limitados." [ngModel]="announcementDescription()" (ngModelChange)="announcementDescription.set($event)"></textarea>
+            </div>
+            <div class="k-field">
+              <label class="k-label" for="an-imagen">Enlace del afiche (opcional)</label>
+              <input id="an-imagen" name="anImagen" class="k-input" type="url" placeholder="https://ejemplo.com/afiche.jpg" [ngModel]="announcementImageUrl()" (ngModelChange)="announcementImageUrl.set($event)" />
+            </div>
+
+            <div class="k-field">
+              <span class="k-label">Botón del anuncio</span>
+              <div class="k-seg" role="group" aria-label="Qué hace el botón">
+                <button type="button" [attr.aria-selected]="announcementActionType() === 'whatsapp'" (click)="announcementActionType.set('whatsapp')">WhatsApp</button>
+                <button type="button" [attr.aria-selected]="announcementActionType() === 'link'" (click)="announcementActionType.set('link')">Enlace</button>
+                <button type="button" [attr.aria-selected]="announcementActionType() === 'none'" (click)="announcementActionType.set('none')">Sin botón</button>
+              </div>
+            </div>
+            @if (announcementActionType() !== 'none') {
+              <div class="grid gap-3 lg:gap-4 sm:grid-cols-2">
+                <div class="k-field">
+                  <label class="k-label" for="an-boton">Texto del botón</label>
+                  <input id="an-boton" name="anBoton" class="k-input" type="text" placeholder="Ej: Escribir al club" [ngModel]="announcementActionLabel()" (ngModelChange)="announcementActionLabel.set($event)" />
+                </div>
+                @if (announcementActionType() === 'whatsapp') {
+                  <div class="k-field">
+                    <label class="k-label" for="an-wa">WhatsApp</label>
+                    <input id="an-wa" name="anWa" class="k-input" type="tel" placeholder="3123456789" [ngModel]="announcementActionPhone()" (ngModelChange)="announcementActionPhone.set($event)" />
+                  </div>
+                } @else {
+                  <div class="k-field">
+                    <label class="k-label" for="an-url">Enlace</label>
+                    <input id="an-url" name="anUrl" class="k-input" type="url" placeholder="https://torneos.ejemplo.com" [ngModel]="announcementActionUrl()" (ngModelChange)="announcementActionUrl.set($event)" />
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        }
+
+          @if (activeTab() === 'staff' && isOwnerOrAdmin()) {
           <app-club-staff-manager
             [staffList]="staffList()"
             (saveStaff)="handleCreateStaff($event)"
@@ -854,7 +338,7 @@ export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'st
           />
         }
 
-        @if (activeTab() === 'stats' && isOwnerOrAdmin()) {
+          @if (activeTab() === 'stats' && isOwnerOrAdmin()) {
           <app-club-stats-view
             [clubId]="clubId()"
             [courts]="courts()"
@@ -864,939 +348,446 @@ export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'st
           />
         }
 
-        @if (activeTab() === 'location' && isOwnerOrAdmin()) {
+          @if (activeTab() === 'location' && isOwnerOrAdmin()) {
           <app-club-location-manager
             [clubId]="clubId()"
+            [clubName]="clubName()"
             [initialAddress]="clubInfo()?.address"
             [initialPhone]="clubInfo()?.phone"
+            (clubUpdated)="onClubUpdated($event)"
           />
         }
-      </main>
+        </main>
+      </div>
 
-      <!-- ============================================================= -->
-      <!-- MODAL: NUEVA RESERVA MANUAL                                   -->
-      <!-- ============================================================= -->
-      @if (showCreateBookingModal()) {
-        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div class="w-full max-w-lg p-5 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-5 sm:space-y-6 animate-in fade-in zoom-in-95 font-sans text-slate-900 max-h-[92vh] overflow-y-auto my-auto">
-            <div class="flex items-center justify-between pb-3 sm:pb-4 border-b border-slate-100">
-              <div>
-                <span class="text-[10px] uppercase tracking-[0.2em] text-slate-500 font-mono block">Mostrador & Teléfono</span>
-                <h3 class="font-serif italic text-xl sm:text-2xl text-slate-900">Nueva Reserva Manual</h3>
-              </div>
-              <button
-                type="button"
-                (click)="showCreateBookingModal.set(false)"
-                class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 transition-colors text-sm"
-              >
-                ✕
-              </button>
-            </div>
-
-            @if (errorMessage()) {
-              <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between font-mono animate-in fade-in">
-                <div class="flex items-center gap-2">
-                  <span class="text-rose-500 font-bold text-sm">⚠️</span>
-                  <span class="leading-relaxed">{{ errorMessage() }}</span>
-                </div>
-                <button type="button" (click)="errorMessage.set(null)" class="text-rose-600 hover:text-rose-950 font-bold ml-2 shrink-0">✕</button>
-              </div>
+      <!-- Barra inferior (celular) -->
+      <nav class="k-tabbar fixed inset-x-0 bottom-0 z-30 lg:hidden" aria-label="Navegación del panel">
+        <a href="#agenda" [attr.aria-current]="activeTab() === 'timeline' ? 'page' : null" (click)="selectTab('timeline', $event)">
+          <k-icon name="calendar" [size]="24" /> Agenda
+        </a>
+        <a href="#nueva" (click)="openNewFromNav($event)"><k-icon name="plus" [size]="24" /> Nueva</a>
+        <a href="#avisos" (click)="openNoticesFromNav($event)">
+          <span class="relative inline-flex">
+            <k-icon name="bell" [size]="24" />
+            @if (unreadNotifsCount() > 0) {
+              <span class="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[11px] font-bold leading-none text-on-brand">{{ unreadNotifsCount() > 99 ? '99+' : unreadNotifsCount() }}</span>
             }
+          </span>
+          Avisos
+        </a>
+        <a href="#mas" [attr.aria-current]="activeTab() !== 'timeline' ? 'page' : null" (click)="openMoreFromNav($event)"><k-icon name="menu" [size]="24" /> Más</a>
+      </nav>
+    </div>
 
-            <form (ngSubmit)="submitManualBooking()" class="space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Fecha *</label>
-                  <input
-                    type="date"
-                    required
-                    [(ngModel)]="modalDate"
-                    name="modalDate"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
+    <ng-template #bell>
+      <button type="button" class="k-btn k-btn--secondary k-btn--icon relative" aria-label="Avisos de reservas" (click)="toggleNotificationsPanel()">
+        <k-icon name="bell" />
+        @if (unreadNotifsCount() > 0) {
+          <span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-caption font-bold leading-none text-on-brand">{{ unreadNotifsCount() > 99 ? '99+' : unreadNotifsCount() }}</span>
+        }
+      </button>
+    </ng-template>
 
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Cancha</label>
-                  <select
-                    [(ngModel)]="modalCourtId"
-                    (ngModelChange)="onDurationChange()"
-                    name="modalCourtId"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  >
-                    @for (c of courts(); track c.id) {
-                      <option [value]="c.id">{{ c.name }} ({{ c.sport }})</option>
-                    }
-                  </select>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Hora Inicio</label>
-                  <input
-                    type="time"
-                    [(ngModel)]="modalTime"
-                    name="modalTime"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Duración</label>
-                  <select
-                    [(ngModel)]="modalDurationMinutes"
-                    (ngModelChange)="onDurationChange()"
-                    name="modalDurationMinutes"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  >
-                    <option [ngValue]="30">30 min (0.5 h)</option>
-                    <option [ngValue]="60">60 min (1 hora)</option>
-                    <option [ngValue]="90">90 min (1.5 h)</option>
-                    <option [ngValue]="120">120 min (2 horas)</option>
-                    <option [ngValue]="180">180 min (3 horas)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Nombre del Cliente *</label>
-                <input
-                  type="text"
-                  required
-                  [(ngModel)]="modalCustomerName"
-                  name="modalCustomerName"
-                  placeholder="Ej: Daniel Martínez"
-                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                />
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Teléfono *</label>
-                <div class="flex items-center rounded-xl bg-slate-50 border border-slate-200 focus-within:bg-white focus-within:border-[#0056FB] transition-colors overflow-hidden">
-                  <div class="relative flex items-center bg-slate-100/80 border-r border-slate-200 text-slate-700 text-xs font-mono px-2 py-2.5 shrink-0">
-                    <select
-                      [(ngModel)]="modalCustomerDialCode"
-                      name="modalCustomerDialCode"
-                      class="bg-transparent text-slate-800 text-xs font-mono font-medium focus:outline-none cursor-pointer pr-1"
-                    >
-                      @for (c of countryCodes; track c.code) {
-                        <option [value]="c.dial_code">
-                          {{ c.flag }} {{ c.dial_code }}
-                        </option>
-                      }
-                    </select>
-                  </div>
-                  <input
-                    type="tel"
-                    required
-                    [(ngModel)]="modalCustomerPhone"
-                    name="modalCustomerPhone"
-                    placeholder="300 123 4567"
-                    class="w-full px-3 py-2.5 bg-transparent text-slate-900 text-sm font-mono placeholder:text-slate-400 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Valor Turno (COP)</label>
-                <input
-                  type="number"
-                  [(ngModel)]="modalPricePesos"
-                  name="modalPrice"
-                  step="5000"
-                  placeholder="80000"
-                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                />
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Estado del Pago</label>
-                <div class="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    (click)="modalPaymentStatus = 'pending'"
-                    [class]="modalPaymentStatus === 'pending'
-                      ? 'bg-amber-50 text-amber-800 border-amber-500 font-bold ring-1 ring-amber-500'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'"
-                    class="py-2.5 px-3 rounded-xl border text-xs font-mono transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>⏳</span>
-                    <span>Pendiente</span>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="modalPaymentStatus = 'paid'"
-                    [class]="modalPaymentStatus === 'paid'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-500 font-bold ring-1 ring-emerald-500'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'"
-                    class="py-2.5 px-3 rounded-xl border text-xs font-mono transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>✓</span>
-                    <span>Pagado</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-3 pt-3">
-                <button
-                  type="button"
-                  (click)="showCreateBookingModal.set(false)"
-                  class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-mono uppercase tracking-wider hover:bg-slate-100 transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  [disabled]="isSubmitting() || !modalCustomerName || !modalCustomerPhone"
-                  class="flex-1 py-3 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] disabled:opacity-40 text-white font-medium text-xs font-mono uppercase tracking-wider transition-all duration-300 shadow-md"
-                >
-                  {{ isSubmitting() ? 'Registrando...' : 'Confirmar Reserva' }}
-                </button>
-              </div>
-            </form>
-          </div>
+    <!-- Aviso de reserva nueva -->
+    @if (newBookingAlert(); as alert) {
+      <div class="k-toast fixed right-4 top-4 z-[60] max-w-sm" role="status">
+        <k-icon name="bell" />
+        <div class="min-w-0">
+          <p class="m-0 text-label font-semibold">Nueva reserva</p>
+          <p class="m-0 truncate">{{ alert.customerName }} · {{ alert.timeStr }}{{ alert.courtName ? ' · ' + alert.courtName : '' }}</p>
         </div>
-      }
+        <button type="button" class="k-btn k-btn--ghost k-btn--icon text-surface-raised" aria-label="Cerrar aviso" (click)="newBookingAlert.set(null)"><k-icon name="close" [size]="18" /></button>
+      </div>
+    }
 
-      <!-- ============================================================= -->
-      <!-- MODAL: DETALLES DE RESERVA EXISTENTE                          -->
-      <!-- ============================================================= -->
-      @if (selectedBooking()) {
-        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div class="w-full max-w-md p-5 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-5 sm:space-y-6 animate-in fade-in zoom-in-95 font-sans text-slate-900 max-h-[92vh] overflow-y-auto my-auto">
-            <div class="flex items-center justify-between pb-3 sm:pb-4 border-b border-slate-100">
-              <div>
-                <span class="text-[10px] uppercase tracking-[0.2em] text-[#0056FB] font-mono block">Reserva {{ selectedBooking()?.code }}</span>
-                <h3 class="font-serif italic text-xl sm:text-2xl text-slate-900">{{ selectedBooking()?.customer_name }}</h3>
-              </div>
-              <div class="flex items-center gap-2">
-                @if (!isEditingBooking()) {
-                  <button
-                    type="button"
-                    (click)="startEditingBooking()"
-                    class="px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50/80 hover:bg-blue-100 text-[#0056FB] font-mono text-xs uppercase tracking-wider font-semibold transition-all flex items-center gap-1.5 shadow-2xs active:scale-95"
-                    title="Editar nombre, teléfono, correo o valor de la reserva"
-                  >
-                    <span>✏️</span>
-                    <span>Editar</span>
-                  </button>
-                }
-                <button
-                  type="button"
-                  (click)="closeBookingDetails()"
-                  class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 transition-colors text-sm"
-                >
-                  ✕
-                </button>
-              </div>
+    <!-- ===================== DETALLE DE LA RESERVA (P02) ===================== -->
+    @if (selectedBooking(); as b) {
+      <k-drawer title="Reserva" (closed)="closeBookingDetails()">
+        @if (errorMessage(); as msg) {
+          <p class="k-alert k-alert--danger mb-3 mt-0" role="alert"><k-icon name="circle-alert" /> <span>{{ msg }}</span></p>
+        }
+
+        <div class="flex flex-wrap gap-2">
+          <k-status-tag [status]="statusTagOf(b.status)" [label]="b.status === 'expired' ? 'Expirada' : null" />
+          @if (payTagOf(b); as pay) { <k-status-tag [status]="pay" /> }
+        </div>
+
+        @if (!isEditingBooking()) {
+          <h3 class="mb-0 mt-3 text-title font-bold">{{ b.customer_name }}</h3>
+          <p class="m-0 text-body text-ink-muted">{{ b.customer_phone }}{{ b.customer_email ? ' · ' + b.customer_email : '' }}</p>
+
+          @if (b.customer_phone) {
+            <div class="mt-3 grid gap-2" [class]="b.status === 'confirmed' ? 'grid-cols-2' : 'grid-cols-1'">
+              <button type="button" class="k-btn k-btn--secondary" (click)="openWhatsAppChat(b)"><k-icon name="message" /> Escribir por WhatsApp</button>
+              @if (b.status === 'confirmed') {
+                <button type="button" class="k-btn k-btn--secondary" (click)="openWhatsAppConfirmBooking(b)"><k-icon name="check-check" /> Confirmar asistencia</button>
+              }
             </div>
-
-            @if (isEditingBooking()) {
-              <!-- FORMULARIO DE EDICIÓN DE RESERVA -->
-              <form (ngSubmit)="saveBookingEdits()" class="space-y-4 py-1 animate-in fade-in">
-                <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-100 text-xs text-blue-900 font-sans flex items-start gap-2">
-                  <span class="text-sm">✏️</span>
-                  <span>Modifica los datos del cliente, teléfono, correo o valor de la reserva si hubo alguna equivocación.</span>
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1">Nombre del Cliente *</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="editBookingCustomerName"
-                    name="editCustomerName"
-                    required
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-sans focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                    placeholder="Nombre completo"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1">Teléfono / WhatsApp *</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="editBookingCustomerPhone"
-                    name="editCustomerPhone"
-                    required
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                    placeholder="Ej: +57 300 123 4567"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1">Correo Electrónico</label>
-                  <input
-                    type="email"
-                    [(ngModel)]="editBookingCustomerEmail"
-                    name="editCustomerEmail"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-sans focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                    placeholder="cliente@ejemplo.com"
-                  />
-                </div>
-
-                <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-[11px] font-mono uppercase tracking-wider text-slate-500">Valor Turno (COP) *</label>
-                    <span class="text-xs font-serif italic text-[#0056FB] font-semibold">
-                      {{ formatCents(editBookingPricePesos * 100) }}
-                    </span>
-                  </div>
-                  <div class="relative">
-                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">$</span>
-                    <input
-                      type="number"
-                      step="1000"
-                      min="0"
-                      [(ngModel)]="editBookingPricePesos"
-                      name="editPricePesos"
-                      required
-                      class="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                      placeholder="Ej: 80000"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1">Estado del Pago</label>
-                  <select
-                    [(ngModel)]="editBookingPaymentStatus"
-                    name="editPaymentStatus"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-sans focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  >
-                    <option value="paid">✓ Pagado (Recaudado)</option>
-                    <option value="pending">⏳ Pendiente de Pago</option>
-                  </select>
-                </div>
-
-                <div class="flex items-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    (click)="cancelEditingBooking()"
-                    class="flex-1 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-mono text-xs uppercase tracking-wider transition-colors"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    [disabled]="isSavingBookingEdits() || !editBookingCustomerName.trim() || !editBookingCustomerPhone.trim() || editBookingPricePesos < 0"
-                    class="flex-1 py-2.5 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] disabled:opacity-40 text-white font-mono text-xs uppercase tracking-wider font-semibold transition-all shadow-md flex items-center justify-center gap-1.5 active:scale-95"
-                  >
-                    @if (isSavingBookingEdits()) {
-                      <span>Guardando...</span>
-                    } @else {
-                      <span>💾 Guardar Cambios</span>
-                    }
-                  </button>
-                </div>
-              </form>
-            } @else {
-              <!-- DETALLES DE RESERVA (MODO LECTURA) -->
-              <div class="space-y-3 text-xs">
-                <div class="flex justify-between py-1.5 border-b border-slate-100">
-                  <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Cancha</span>
-                  <span class="font-medium text-slate-900">{{ selectedBooking()?.court_name }}</span>
-                </div>
-                <div class="flex justify-between py-1.5 border-b border-slate-100">
-                  <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Horario</span>
-                  <span class="font-medium text-[#0056FB]">{{ formatBookingTime(selectedBooking()) }}</span>
-                </div>
-                <div class="flex justify-between py-1.5 border-b border-slate-100">
-                  <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Cliente</span>
-                  <span class="font-medium text-slate-900">{{ selectedBooking()?.customer_name }}</span>
-                </div>
-                <div class="flex justify-between py-1.5 border-b border-slate-100">
-                  <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Teléfono</span>
-                  <span class="font-mono text-slate-900">{{ selectedBooking()?.customer_phone }}</span>
-                </div>
-                <div class="flex justify-between py-1.5 border-b border-slate-100">
-                  <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Correo</span>
-                  <span class="text-slate-700 font-mono text-[11px] truncate max-w-[200px]" [title]="selectedBooking()?.customer_email || ''">
-                    {{ selectedBooking()?.customer_email || 'Sin registrar' }}
-                  </span>
-                </div>
-                <div class="flex justify-between py-1.5 border-b border-slate-100">
-                  <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Valor</span>
-                  <span class="font-serif italic text-slate-900 text-base font-semibold">{{ formatCents(selectedBooking()?.price_cents) }}</span>
-                </div>
-                <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
-                  <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Estado del Pago</span>
-                  <div class="flex items-center gap-2">
-                    <span
-                      class="px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold uppercase border"
-                      [ngClass]="selectedBooking()?.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
-                    >
-                      {{ selectedBooking()?.payment_status === 'paid' ? '✓ Pagado' : '⏳ Pendiente' }}
-                    </span>
-                    <button
-                      type="button"
-                      (click)="togglePaymentStatus(selectedBooking())"
-                      [disabled]="isUpdatingPaymentStatus()"
-                      class="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-semibold transition-all active:scale-95 border cursor-pointer"
-                      [ngClass]="selectedBooking()?.payment_status === 'paid'
-                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
-                        : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'"
-                      [title]="selectedBooking()?.payment_status === 'paid' ? 'Cambiar a Pendiente' : 'Marcar como Pagado'"
-                    >
-                      {{ isUpdatingPaymentStatus() ? '...' : (selectedBooking()?.payment_status === 'paid' ? 'Cambiar a Pendiente' : '✓ Marcar Pagado') }}
-                    </button>
-                  </div>
-                </div>
-                <div class="flex justify-between py-1.5 border-b border-slate-100">
-                  <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Estado</span>
-                  <span class="font-mono text-[#0056FB] uppercase px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[10px]">
-                    {{ getBookingStatusLabel(selectedBooking()?.status) }}
-                  </span>
-                </div>
-                <div class="flex justify-between items-center py-2 border-b border-slate-100 bg-slate-50/80 -mx-6 px-6">
-                  <span class="text-slate-600 font-mono uppercase text-[10px] tracking-wider font-semibold">Creada por</span>
-                  <div class="text-right">
-                    @if (selectedBooking()?.origin === 'public') {
-                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-100 text-[#0056FB] font-semibold text-xs border border-blue-200">
-                        <span>🌐</span>
-                        <span>Cliente Web (Portal Público)</span>
-                      </span>
-                    } @else if (selectedBooking()?.origin === 'admin') {
-                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-semibold text-xs border border-purple-200">
-                        <span>🏢</span>
-                        <span>Admin ({{ selectedBooking()?.created_by_name || 'Administrador' }})</span>
-                      </span>
-                    } @else {
-                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-xs border border-emerald-200">
-                        <span>📋</span>
-                        <span>Recepción ({{ selectedBooking()?.created_by_name || 'Mostrador' }})</span>
-                      </span>
-                    }
-                  </div>
-                </div>
-              </div>
-
-            <!-- WhatsApp Actions: Chatear & Confirmar Asistencia -->
-            @if (selectedBooking()?.customer_phone) {
-              <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
-                <div class="flex items-center gap-1.5 text-emerald-800 text-[10px] font-mono uppercase tracking-wider font-semibold">
-                  <span class="text-sm">💬</span>
-                  <span>WhatsApp con el Cliente</span>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    (click)="openWhatsAppChat(selectedBooking())"
-                    class="py-2.5 px-3 rounded-xl bg-white hover:bg-emerald-100/70 border border-emerald-200 text-emerald-800 font-mono uppercase tracking-wider text-xs font-semibold transition-all shadow-2xs flex items-center justify-center gap-1.5 active:scale-95"
-                    title="Abrir conversación con el cliente"
-                  >
-                    <span>💬</span>
-                    <span>Chatear</span>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="openWhatsAppConfirmBooking(selectedBooking())"
-                    class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-mono uppercase tracking-wider text-xs font-semibold transition-all shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
-                    title="Enviar mensaje para confirmar si el cliente viene a jugar"
-                  >
-                    <span>🎾</span>
-                    <span>Confirmar Asistencia</span>
-                  </button>
-                </div>
-              </div>
-            }
-
-            <!-- Quick Action Buttons -->
-            @if (!confirmingCancelBooking() && !confirmingDeleteBooking()) {
-              <div class="space-y-2 pt-2">
-                @if (selectedBooking()?.status !== 'cancelled') {
-                  <button
-                    type="button"
-                    (click)="updateStatus('completed')"
-                    class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-mono uppercase tracking-wider text-xs transition-colors shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
-                    title="Finaliza el partido y marca el pago como pagado automáticamente"
-                  >
-                    <span>✓</span>
-                    <span>Marcar como Completada (y Pagada)</span>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="updateStatus('no_show')"
-                    class="w-full py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-mono uppercase tracking-wider text-xs transition-colors shadow-xs"
-                  >
-                    ⚠ Marcar No-Show
-                  </button>
-                  <button
-                    type="button"
-                    (click)="confirmingCancelBooking.set(true)"
-                    class="w-full py-3 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-600 font-mono uppercase tracking-wider text-xs transition-colors"
-                  >
-                    ✕ Cancelar Reserva
-                  </button>
-                } @else {
-                  <div class="p-3.5 rounded-2xl bg-slate-100 text-slate-500 font-mono text-xs text-center border border-slate-200">
-                    Esta reserva se encuentra cancelada.
-                    @if (selectedBooking()?.cancellation_reason) {
-                      <span class="block text-[11px] text-slate-400 mt-1 italic">
-                        Motivo: {{ selectedBooking()?.cancellation_reason }}
-                      </span>
-                    }
-                  </div>
-                }
-
-                <!-- Botón Eliminar Permanente (Por Error de Registro) -->
-                <button
-                  type="button"
-                  (click)="confirmingDeleteBooking.set(true)"
-                  class="w-full py-2.5 rounded-xl border border-dashed border-red-300 hover:border-red-500 hover:bg-red-50 text-red-700 font-mono uppercase tracking-wider text-xs transition-colors flex items-center justify-center gap-1.5"
-                  title="Elimina definitivamente la reserva si se ingresó por error"
-                >
-                  <span>🗑️</span>
-                  <span>Eliminar Definitivamente (Error)</span>
-                </button>
-              </div>
-            } @else if (confirmingCancelBooking()) {
-              <!-- Confirmation Box Before Cancelling -->
-              <div class="p-5 rounded-2xl bg-rose-50/80 border border-rose-200 space-y-3 animate-in fade-in">
-                <div class="flex items-center gap-2 text-rose-800 font-semibold text-xs font-mono uppercase tracking-wider">
-                  <span>⚠️</span>
-                  <span>Confirmación de Cancelación</span>
-                </div>
-                <p class="text-xs text-rose-950 font-sans leading-relaxed">
-                  ¿Estás seguro de cancelar la reserva de <strong>{{ selectedBooking()?.customer_name }}</strong>? La cancha <strong>{{ selectedBooking()?.court_name }}</strong> quedará liberada inmediatamente.
-                </p>
-                <div class="space-y-1">
-                  <label class="text-[10px] font-mono uppercase text-slate-500 block">Motivo de cancelación (opcional):</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="adminCancelReason"
-                    placeholder="Ej: Solicitado por el cliente en llamada"
-                    class="w-full px-3 py-2 rounded-xl border border-rose-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 font-sans"
-                  />
-                </div>
-                <div class="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    [disabled]="isUpdatingBookingStatus()"
-                    (click)="confirmCancelBooking()"
-                    class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-mono uppercase tracking-wider text-xs font-semibold transition-colors shadow-xs flex items-center justify-center gap-2"
-                  >
-                    @if (isUpdatingBookingStatus()) {
-                      <span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                      <span>Cancelando...</span>
-                    } @else {
-                      <span>Confirmar Cancelación</span>
-                    }
-                  </button>
-                  <button
-                    type="button"
-                    (click)="confirmingCancelBooking.set(false)"
-                    class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-mono transition-colors"
-                  >
-                    Volver
-                  </button>
-                </div>
-              </div>
-            } @else if (confirmingDeleteBooking()) {
-              <!-- Confirmation Box Before Permanent Deleting -->
-              <div class="p-5 rounded-2xl bg-red-50 border border-red-200 space-y-3 animate-in fade-in">
-                <div class="flex items-center gap-2 text-red-800 font-semibold text-xs font-mono uppercase tracking-wider">
-                  <span>🗑️</span>
-                  <span>Eliminar Turno por Error</span>
-                </div>
-                <p class="text-xs text-red-950 font-sans leading-relaxed">
-                  ¿Deseas eliminar permanentemente la reserva <strong>#{{ selectedBooking()?.code }}</strong> de <strong>{{ selectedBooking()?.customer_name }}</strong>? Esta acción borrará el registro de la agenda y liberará el horario de inmediato.
-                </p>
-                <div class="flex items-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    [disabled]="isDeletingBooking()"
-                    (click)="confirmDeleteBooking()"
-                    class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-mono uppercase tracking-wider text-xs font-semibold transition-colors shadow-xs flex items-center justify-center gap-2"
-                  >
-                    @if (isDeletingBooking()) {
-                      <span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                      <span>Eliminando...</span>
-                    } @else {
-                      <span>Sí, Eliminar Definitivamente</span>
-                    }
-                  </button>
-                  <button
-                    type="button"
-                    (click)="confirmingDeleteBooking.set(false)"
-                    class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-mono transition-colors"
-                  >
-                    Volver
-                  </button>
-                </div>
-              </div>
-            }
           }
-          </div>
-        </div>
-      }
 
-      <!-- ============================================================= -->
-      <!-- MODAL: BLOQUEAR HORARIO (TORNEO, REPARACIÓN, EVENTO)          -->
-      <!-- ============================================================= -->
-      @if (showCreateBlockModal()) {
-        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="w-full max-w-lg p-7 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-6 animate-in fade-in zoom-in-95 font-sans text-slate-900">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <span class="text-[10px] uppercase tracking-[0.2em] text-amber-600 font-mono font-semibold block">Disponibilidad & Cierres</span>
-                <h3 class="font-serif italic text-2xl text-slate-900">Bloquear Cancha / Horario</h3>
-              </div>
-              <button
-                type="button"
-                (click)="showCreateBlockModal.set(false)"
-                class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 transition-colors text-sm"
-              >
-                ✕
-              </button>
-            </div>
-
-            <p class="text-xs text-slate-500 font-sans">
-              El horario que bloquees no estará disponible para reservas de los clientes ni en la web pública ni en el mostrador.
-            </p>
-
-            @if (errorMessage()) {
-              <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between font-mono animate-in fade-in">
-                <div class="flex items-center gap-2">
-                  <span class="text-rose-500 font-bold text-sm">⚠️</span>
-                  <span class="leading-relaxed">{{ errorMessage() }}</span>
-                </div>
-                <button type="button" (click)="errorMessage.set(null)" class="text-rose-600 hover:text-rose-950 font-bold ml-2 shrink-0">✕</button>
+          <dl class="m-0 mt-3 lg:mt-4">
+            @for (row of detailRows(b); track row.label) {
+              <div class="flex items-center justify-between gap-3 lg:gap-4 border-b border-line-subtle py-2.5">
+                <dt class="text-body text-ink-muted">{{ row.label }}</dt>
+                <dd class="m-0 flex items-center gap-1.5 text-right text-body-strong" [class]="row.big ? 'k-num font-display text-display-md' : ''">
+                  @if (row.icon) { <k-icon [name]="row.icon" [size]="18" /> }
+                  {{ row.value }}
+                </dd>
               </div>
             }
+          </dl>
 
-            <form (ngSubmit)="submitBlock()" class="space-y-4">
-              <!-- Cancha Afectada -->
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
-                  Cancha a Bloquear *
-                </label>
-                <select
-                  [(ngModel)]="blockModalCourtId"
-                  name="blockModalCourtId"
-                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                >
-                  <option value="">-- Todas las canchas (Club Completo) --</option>
-                  @for (c of courts(); track c.id) {
-                    <option [value]="c.id">{{ c.name }} ({{ c.sport }})</option>
+          @if (b.status === 'cancelled' && b.cancellation_reason) {
+            <p class="k-alert k-alert--danger mt-3"><k-icon name="info" /> <span>Motivo de la cancelación: {{ b.cancellation_reason }}</span></p>
+          }
+
+          <div class="mt-3 lg:mt-4 flex flex-col gap-2">
+            @if (b.status === 'confirmed' || b.status === 'completed') {
+              <button type="button" class="k-btn k-btn--brand k-btn--lg w-full" [disabled]="isUpdatingPaymentStatus()" (click)="togglePaymentStatus(b)">
+                <k-icon name="circle-check" />
+                {{ isUpdatingPaymentStatus() ? 'Guardando…' : b.payment_status === 'paid' ? 'Marcar pago pendiente' : 'Marcar pagada' }}
+              </button>
+            }
+            @if (b.status === 'confirmed') {
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" class="k-btn k-btn--secondary" (click)="updateStatus('completed')"><k-icon name="check-check" /> Completada y pagada</button>
+                <button type="button" class="k-btn k-btn--secondary" (click)="updateStatus('no_show')"><k-icon name="circle-slash" /> No asistió</button>
+              </div>
+            }
+            @if (b.status === 'confirmed' || b.status === 'completed' || b.status === 'no_show') {
+              <div class="grid gap-2" [class]="b.status === 'confirmed' ? 'grid-cols-2' : 'grid-cols-1'">
+                <button type="button" class="k-btn k-btn--secondary" (click)="startEditingBooking()"><k-icon name="pencil" /> Editar</button>
+                @if (b.status === 'confirmed') {
+                  <button type="button" class="k-btn k-btn--danger" (click)="confirmingCancelBooking.set(true)"><k-icon name="circle-x" /> Cancelar</button>
+                }
+              </div>
+            }
+            @if (b.status === 'held') {
+              <p class="k-alert k-alert--info m-0"><k-icon name="hourglass" /> <span>El cliente apartó esta cancha y aún no completa sus datos.</span></p>
+              <button type="button" class="k-btn k-btn--danger" (click)="confirmingCancelBooking.set(true)"><k-icon name="circle-x" /> Cancelar</button>
+            }
+          </div>
+
+          @if (isOwnerOrAdmin()) {
+            <div class="mt-3 lg:mt-4 flex flex-col items-center gap-1 text-center">
+              <button type="button" class="k-btn k-btn--ghost text-cancelada-fg" (click)="confirmingDeleteBooking.set(true)"><k-icon name="trash" /> Eliminar reserva</button>
+              <p class="m-0 text-caption text-ink-muted">Eliminar borra el registro; solo administradores.</p>
+            </div>
+          }
+        } @else {
+          <form id="editar-reserva" class="mt-3 lg:mt-4 flex flex-col gap-3 lg:gap-4" (ngSubmit)="saveBookingEdits()">
+            <p class="k-alert k-alert--info m-0"><k-icon name="info" /> <span>Corrige los datos del cliente o el valor si hubo un error.</span></p>
+            <div class="k-field">
+              <label class="k-label" for="ed-nombre">Nombre del cliente</label>
+              <input id="ed-nombre" name="edNombre" class="k-input" type="text" required [(ngModel)]="editBookingCustomerName" />
+            </div>
+            <div class="k-field">
+              <label class="k-label" for="ed-celular">Celular</label>
+              <input id="ed-celular" name="edCelular" class="k-input" type="tel" required placeholder="+57 300 123 4567" [(ngModel)]="editBookingCustomerPhone" />
+            </div>
+            <div class="k-field">
+              <label class="k-label" for="ed-correo">Correo (opcional)</label>
+              <input id="ed-correo" name="edCorreo" class="k-input" type="email" [(ngModel)]="editBookingCustomerEmail" />
+            </div>
+            <div class="k-field">
+              <label class="k-label" for="ed-valor">Valor</label>
+              <div class="k-input flex items-center gap-2 text-ink-muted focus-within:outline-3 focus-within:outline-brand-600">
+                $ <input id="ed-valor" name="edValor" class="min-w-0 flex-1 bg-transparent text-ink outline-none" type="number" min="0" step="1000" required [(ngModel)]="editBookingPricePesos" />
+              </div>
+            </div>
+            <div class="k-field">
+              <span class="k-label">Pago</span>
+              <div class="k-seg" role="group" aria-label="Estado del pago">
+                <button type="button" [attr.aria-selected]="editBookingPaymentStatus === 'pending'" (click)="editBookingPaymentStatus = 'pending'">Pendiente</button>
+                <button type="button" [attr.aria-selected]="editBookingPaymentStatus === 'paid'" (click)="editBookingPaymentStatus = 'paid'">Pagado</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="k-btn k-btn--secondary" (click)="cancelEditingBooking()">Cancelar</button>
+              <button type="submit" class="k-btn k-btn--primary" [disabled]="isSavingBookingEdits()">{{ isSavingBookingEdits() ? 'Guardando…' : 'Guardar cambios' }}</button>
+            </div>
+          </form>
+        }
+      </k-drawer>
+    }
+
+    @if (confirmingCancelBooking() && selectedBooking(); as b) {
+      <k-modal title="¿Cancelar esta reserva?" icon="circle-x" tone="danger" (closed)="confirmingCancelBooking.set(false)">
+        La cancha de {{ b.customer_name }} queda libre de inmediato para otra persona.
+        <div class="k-field mt-3 text-left">
+          <label class="k-label" for="motivo">Motivo (opcional)</label>
+          <input id="motivo" name="motivo" class="k-input" type="text" placeholder="Ej: lo pidió el cliente por teléfono" [(ngModel)]="adminCancelReason" />
+        </div>
+        <button actions type="button" class="k-btn k-btn--secondary" (click)="confirmingCancelBooking.set(false)">No, mantenerla</button>
+        <button actions type="button" class="k-btn k-btn--danger" [disabled]="isUpdatingBookingStatus()" (click)="confirmCancelBooking()">{{ isUpdatingBookingStatus() ? 'Cancelando…' : 'Sí, cancelar' }}</button>
+      </k-modal>
+    }
+
+    @if (confirmingDeleteBooking() && selectedBooking(); as b) {
+      <k-modal title="¿Eliminar esta reserva?" icon="trash" tone="danger" (closed)="confirmingDeleteBooking.set(false)">
+        Se borra el registro de {{ b.customer_name }} ({{ b.code }}) y no se puede recuperar. Úsalo solo si la creaste por error.
+        <button actions type="button" class="k-btn k-btn--secondary" (click)="confirmingDeleteBooking.set(false)">No, conservarla</button>
+        <button actions type="button" class="k-btn k-btn--danger" [disabled]="isDeletingBooking()" (click)="confirmDeleteBooking()">{{ isDeletingBooking() ? 'Eliminando…' : 'Sí, eliminar' }}</button>
+      </k-modal>
+    }
+
+    <!-- ===================== NUEVA RESERVA / BLOQUEAR HORARIO (P03) ===================== -->
+    @if (showCreateBookingModal() || showCreateBlockModal()) {
+      <k-drawer [title]="showCreateBlockModal() ? 'Bloquear horario' : 'Nueva reserva'" [wide]="true" (closed)="closeFormDrawer()">
+        <div class="k-seg mb-3 lg:mb-4" role="tablist" aria-label="Qué quieres crear">
+          <button type="button" role="tab" [attr.aria-selected]="showCreateBookingModal()" (click)="switchToBooking()">Reserva</button>
+          <button type="button" role="tab" [attr.aria-selected]="showCreateBlockModal()" (click)="switchToBlock()">Bloquear horario</button>
+        </div>
+
+        @if (errorMessage(); as msg) {
+          <p class="k-alert k-alert--danger mb-3 mt-0" role="alert"><k-icon name="circle-alert" /> <span>{{ msg }}</span></p>
+        }
+
+        @if (showCreateBookingModal()) {
+          <form id="nueva-reserva" class="flex flex-col gap-3 lg:gap-4" (ngSubmit)="submitManualBooking()">
+            @if (activeCourts().length > 1) {
+              <div class="k-field">
+                <label class="k-label" for="nr-cancha">Cancha</label>
+                <select id="nr-cancha" name="nrCancha" class="k-input" [(ngModel)]="modalCourtId" (ngModelChange)="onDurationChange()">
+                  @for (c of activeCourts(); track c.id) {
+                    <option [value]="c.id">{{ courtOptionLabel(c) }}</option>
                   }
                 </select>
               </div>
+            }
 
-              <!-- Tipo de Bloqueo -->
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
-                  Motivo / Tipo de Evento *
-                </label>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  @for (k of blockKinds; track k.id) {
-                    <button
-                      type="button"
-                      (click)="blockModalKind = k.id"
-                      [class.bg-amber-50]="blockModalKind === k.id"
-                      [class.border-amber-400]="blockModalKind === k.id"
-                      [class.ring-2]="blockModalKind === k.id"
-                      [class.ring-amber-400]="blockModalKind === k.id"
-                      class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 flex items-center gap-2 text-left transition-all"
-                    >
-                      <span class="text-base">{{ k.icon }}</span>
-                      <span class="text-xs font-medium text-slate-800 truncate">{{ k.label }}</span>
-                    </button>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="k-field">
+                <label class="k-label" for="nr-dia">Día</label>
+                <input id="nr-dia" name="nrDia" class="k-input" type="date" required [(ngModel)]="modalDate" />
+              </div>
+              <div class="k-field">
+                <label class="k-label" for="nr-hora">Hora</label>
+                <select id="nr-hora" name="nrHora" class="k-input" [(ngModel)]="modalTime" (ngModelChange)="onDurationChange()">
+                  @for (o of modalHourOptions(); track o.value) {
+                    <option [value]="o.value">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            @if (bookingDurationOptions().length > 1) {
+              <div class="k-field">
+                <span class="k-label">Duración</span>
+                <div class="k-seg" role="group" aria-label="Duración">
+                  @for (min of bookingDurationOptions(); track min) {
+                    <button type="button" [attr.aria-selected]="+modalDurationMinutes === min" (click)="modalDurationMinutes = min; onDurationChange()">{{ durationText(min) }}</button>
                   }
                 </div>
               </div>
+            }
 
-              <!-- Detalle o Razón -->
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
-                  Descripción o Título del Evento *
-                </label>
-                <input
-                  type="text"
-                  required
-                  [(ngModel)]="blockModalReason"
-                  name="blockModalReason"
-                  placeholder="Ej. Torneo Apertura 2026 / Mantenimiento de iluminación / Reparación red"
-                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                />
-              </div>
+            @if (modalAvailability(); as av) {
+              <p class="k-alert m-0" [class]="av.ok ? 'k-alert--success' : 'k-alert--danger'" role="status">
+                <k-icon [name]="av.ok ? 'circle-check' : 'circle-alert'" /> <span>{{ av.text }}</span>
+              </p>
+            }
 
-              <!-- Fecha y Rango Horario -->
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Fecha</label>
-                  <input
-                    type="date"
-                    [(ngModel)]="blockModalDate"
-                    name="blockModalDate"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB]"
-                  />
+            <div class="k-field">
+              <label class="k-label" for="nr-nombre">Nombre del cliente</label>
+              <input id="nr-nombre" name="nrNombre" class="k-input" type="text" required autocomplete="off" placeholder="Ej: Felipe Arango" [(ngModel)]="modalCustomerName" />
+            </div>
+
+            <div class="flex flex-col gap-3 lg:gap-4">
+              <div class="k-field">
+                <label class="k-label" for="nr-celular">Celular</label>
+                <div class="flex gap-2">
+                  <select class="k-input w-24 shrink-0" name="nrDial" aria-label="Indicativo del país" [(ngModel)]="modalCustomerDialCode">
+                    @for (c of countryCodes; track c.code) {
+                      <option [value]="c.dial_code">{{ c.code }} {{ c.dial_code }}</option>
+                    }
+                  </select>
+                  <input id="nr-celular" name="nrCelular" class="k-input min-w-0 flex-1" type="tel" inputmode="tel" required placeholder="310 555 0199" [(ngModel)]="modalCustomerPhone" />
                 </div>
+              </div>
+              <div class="k-field">
+                <label class="k-label" for="nr-correo">Correo (opcional)</label>
+                <input id="nr-correo" name="nrCorreo" class="k-input" type="email" placeholder="correo@ejemplo.com" [(ngModel)]="modalCustomerEmail" />
+              </div>
+            </div>
 
-                @if (!blockModalWholeDay) {
-                  <div>
-                    <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Hora Inicio</label>
-                    <input
-                      type="time"
-                      [(ngModel)]="blockModalStartTime"
-                      name="blockModalStartTime"
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB]"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Hora Fin</label>
-                    <input
-                      type="time"
-                      [(ngModel)]="blockModalEndTime"
-                      name="blockModalEndTime"
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB]"
-                    />
-                  </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div class="k-field">
+                <label class="k-label" for="nr-valor">Valor</label>
+                <div class="k-input flex items-center gap-2 text-ink-muted focus-within:outline-3 focus-within:outline-brand-600">
+                  $ <input id="nr-valor" name="nrValor" class="min-w-0 flex-1 bg-transparent text-ink outline-none" type="number" min="0" step="1000" required [(ngModel)]="modalPricePesos" />
+                </div>
+                <span class="k-help">Según la tarifa de la cancha</span>
+              </div>
+              <div class="k-field">
+                <span class="k-label">Pago</span>
+                <div class="k-seg" role="group" aria-label="Estado del pago">
+                  <button type="button" [attr.aria-selected]="modalPaymentStatus === 'pending'" (click)="modalPaymentStatus = 'pending'">Pendiente</button>
+                  <button type="button" [attr.aria-selected]="modalPaymentStatus === 'paid'" (click)="modalPaymentStatus = 'paid'">Pagado</button>
+                </div>
+                <span class="k-help">Origen: {{ isOwnerOrAdmin() ? 'administrador' : 'mostrador' }}</span>
+              </div>
+            </div>
+          </form>
+        } @else {
+          <form id="nuevo-bloqueo" class="flex flex-col gap-3 lg:gap-4" (ngSubmit)="submitBlock()">
+            <p class="k-alert k-alert--info m-0"><k-icon name="info" /> <span>El horario bloqueado no se puede reservar ni en la web ni en el mostrador.</span></p>
+            <div class="k-field">
+              <label class="k-label" for="bl-cancha">Cancha</label>
+              <select id="bl-cancha" name="blCancha" class="k-input" [(ngModel)]="blockModalCourtId">
+                <option value="">Todas las canchas</option>
+                @for (c of activeCourts(); track c.id) {
+                  <option [value]="c.id">{{ courtOptionLabel(c) }}</option>
+                }
+              </select>
+            </div>
+            <div class="k-field">
+              <span class="k-label" id="bl-tipo-etq">Motivo</span>
+              <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="bl-tipo-etq">
+                @for (k of blockKinds; track k.id) {
+                  @let on = blockModalKind === k.id;
+                  <button
+                    type="button"
+                    role="radio"
+                    class="flex min-h-11 items-center gap-2 rounded-lg border-2 px-3 py-2 text-left text-body-strong"
+                    [class]="on ? 'border-brand-600 bg-brand-50' : 'border-line bg-surface-raised'"
+                    [attr.aria-checked]="on"
+                    (click)="blockModalKind = k.id"
+                  >
+                    <k-icon [name]="k.icon" [size]="20" />
+                    <span class="min-w-0 flex-1 leading-tight">{{ k.label }}</span>
+                    @if (on) { <k-icon name="check" [size]="16" [strokeWidth]="3" /> }
+                  </button>
                 }
               </div>
-
-              <!-- Bloquear Todo el Día Toggle -->
-              <div class="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="wholeDayCheck"
-                  [(ngModel)]="blockModalWholeDay"
-                  name="blockModalWholeDay"
-                  class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500"
-                />
-                <label for="wholeDayCheck" class="text-xs font-mono text-slate-700 cursor-pointer">
-                  Bloquear la jornada completa (Todo el día)
-                </label>
+            </div>
+            <div class="k-field">
+              <label class="k-label" for="bl-desc">Descripción (opcional)</label>
+              <input id="bl-desc" name="blDesc" class="k-input" type="text" placeholder="Ej: Torneo apertura / Cambio de iluminación" [(ngModel)]="blockModalReason" />
+            </div>
+            <div class="k-field">
+              <label class="k-label" for="bl-dia">Día</label>
+              <input id="bl-dia" name="blDia" class="k-input" type="date" required [(ngModel)]="blockModalDate" />
+            </div>
+            <label class="flex min-h-10 lg:min-h-11 items-center gap-3 text-body">
+              <input class="size-5 accent-brand-600" type="checkbox" name="blTodo" [(ngModel)]="blockModalWholeDay" /> Bloquear todo el día
+            </label>
+            @if (!blockModalWholeDay) {
+              <div class="grid grid-cols-2 gap-3">
+                <div class="k-field">
+                  <label class="k-label" for="bl-ini">Desde</label>
+                  <input id="bl-ini" name="blIni" class="k-input" type="time" required [(ngModel)]="blockModalStartTime" />
+                </div>
+                <div class="k-field">
+                  <label class="k-label" for="bl-fin">Hasta</label>
+                  <input id="bl-fin" name="blFin" class="k-input" type="time" required [(ngModel)]="blockModalEndTime" />
+                </div>
               </div>
+            }
+          </form>
+        }
 
-              <!-- Action buttons -->
-              <div class="flex items-center gap-3 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  (click)="showCreateBlockModal.set(false)"
-                  class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-mono uppercase tracking-wider hover:bg-slate-100 transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  [disabled]="isSubmittingBlock() || !blockModalReason.trim()"
-                  class="flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white font-medium text-xs font-mono uppercase tracking-wider transition-all duration-300 shadow-md"
-                >
-                  {{ isSubmittingBlock() ? 'Bloqueando...' : 'Confirmar Bloqueo' }}
-                </button>
-              </div>
-            </form>
-          </div>
+        <div footer class="flex justify-end gap-2">
+          <button type="button" class="k-btn k-btn--secondary" (click)="closeFormDrawer()">Cancelar</button>
+          @if (showCreateBookingModal()) {
+            <button type="submit" form="nueva-reserva" class="k-btn k-btn--primary" [disabled]="isSubmitting() || modalAvailability()?.ok === false">
+              <k-icon name="check" /> {{ isSubmitting() ? 'Creando…' : 'Crear reserva' }}
+            </button>
+          } @else {
+            <button type="submit" form="nuevo-bloqueo" class="k-btn k-btn--primary" [disabled]="isSubmittingBlock()">
+              <k-icon name="lock" /> {{ isSubmittingBlock() ? 'Bloqueando…' : 'Bloquear horario' }}
+            </button>
+          }
         </div>
-      }
+      </k-drawer>
+    }
 
-      <!-- ============================================================= -->
-      <!-- MODAL: DETALLES Y DESBLOQUEO DE CANCHA / EVENTO               -->
-      <!-- ============================================================= -->
-      @if (selectedBlock(); as block) {
-        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="w-full max-w-md p-7 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-6 animate-in fade-in zoom-in-95 font-sans text-slate-900">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <span class="text-[10px] uppercase tracking-[0.2em] text-amber-600 font-mono font-semibold block">
-                  {{ getBlockIcon(block.kind) }} {{ getBlockKindLabel(block.kind) }}
-                </span>
-                <h3 class="font-serif italic text-2xl text-slate-900">
-                  {{ block.reason || 'Horario Bloqueado' }}
-                </h3>
-              </div>
-              <button
-                type="button"
-                (click)="selectedBlock.set(null)"
-                class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 transition-colors text-sm"
-              >
-                ✕
-              </button>
-            </div>
+    <!-- Detalle de un bloqueo -->
+    @if (selectedBlock(); as block) {
+      <k-modal [title]="getBlockKindLabel(block.kind)" [icon]="blockKindIcon(block.kind)" (closed)="selectedBlock.set(null)">
+        <p class="m-0">{{ block.reason || 'Horario bloqueado' }}</p>
+        <p class="mb-0 mt-2 text-body-strong text-ink">{{ getCourtNameById(block.court_id) }}</p>
+        <p class="m-0">{{ formatBlockPeriod(block) }}</p>
+        <p class="mb-0 mt-2">Los clientes no pueden reservar en este horario, ni en la web ni en el mostrador.</p>
+        <button actions type="button" class="k-btn k-btn--secondary" (click)="selectedBlock.set(null)">Cerrar</button>
+        <button actions type="button" class="k-btn k-btn--primary" (click)="handleDeleteBlock(block.id)">Desbloquear</button>
+      </k-modal>
+    }
 
-            <div class="space-y-3 text-xs">
-              <div class="flex justify-between py-1.5 border-b border-slate-100">
-                <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Cancha Afectada</span>
-                <span class="font-medium text-slate-900">{{ getCourtNameById(block.court_id) }}</span>
-              </div>
-              <div class="flex justify-between py-1.5 border-b border-slate-100">
-                <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Horario Bloqueado</span>
-                <span class="font-mono text-slate-900 font-semibold">{{ formatBlockPeriod(block) }}</span>
-              </div>
-              <div class="flex justify-between py-1.5 border-b border-slate-100">
-                <span class="text-slate-500 font-mono uppercase text-[10px] tracking-wider">Tipo</span>
-                <span class="font-mono text-amber-700 uppercase px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px]">
-                  {{ getBlockKindLabel(block.kind) }}
-                </span>
-              </div>
-              <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200/60 text-amber-900 text-xs font-sans">
-                Este horario está excluido de la disponibilidad pública. Los clientes no pueden ver ni reservar esta cancha durante este intervalo.
-              </div>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="flex items-center gap-3 pt-2">
-              <button
-                type="button"
-                (click)="selectedBlock.set(null)"
-                class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-mono uppercase tracking-wider hover:bg-slate-100 transition-colors"
-              >
-                Cerrar
-              </button>
-              <button
-                type="button"
-                (click)="handleDeleteBlock(block.id)"
-                class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-mono uppercase tracking-wider text-xs transition-colors shadow-md"
-              >
-                Desbloquear y Habilitar
-              </button>
-            </div>
-          </div>
+    <!-- Avisos de reservas -->
+    @if (showNotificationsPanel()) {
+      <k-drawer title="Avisos" (closed)="showNotificationsPanel.set(false)">
+        <div class="k-seg mb-3 lg:mb-4" role="tablist" aria-label="Tipo de aviso">
+          <button type="button" role="tab" [attr.aria-selected]="notifFilter() === 'web'" (click)="notifFilter.set('web')">Web ({{ webNotifsCount() }})</button>
+          <button type="button" role="tab" [attr.aria-selected]="notifFilter() === 'internal'" (click)="notifFilter.set('internal')">Internas ({{ internalNotifsCount() }})</button>
+          <button type="button" role="tab" [attr.aria-selected]="notifFilter() === 'all'" (click)="notifFilter.set('all')">Todas</button>
         </div>
-      }
-
-      <!-- ============================================================= -->
-      <!-- MODAL: COMPARTIR PORTAL PÚBLICO DE RESERVAS DEL CLUB           -->
-      <!-- ============================================================= -->
-      @if (showShareModal()) {
-        <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="w-full max-w-xl p-7 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-6 animate-in fade-in zoom-in-95 font-sans text-slate-900">
-            <!-- Header -->
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-xl text-[#0056FB] shadow-xs">
-                  🔗
-                </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-[10px] uppercase tracking-[0.2em] text-[#0056FB] font-mono font-semibold">Portal Oficial para Clientes</span>
-                    @if (isPublished()) {
-                      <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-medium flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Público Activo
-                      </span>
-                    } @else {
-                      <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-mono font-medium">
-                        Modo Borrador
-                      </span>
-                    }
-                  </div>
-                  <h3 class="font-serif italic text-2xl text-slate-900 leading-tight">
-                    {{ clubName() }}
-                  </h3>
-                </div>
-              </div>
-              <button
-                type="button"
-                (click)="closeShareModal()"
-                class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 transition-colors text-sm"
-              >
-                ✕
-              </button>
-            </div>
-
-            <!-- Description -->
-            <p class="text-xs text-slate-600 font-sans leading-relaxed">
-              Comparte este enlace con tus jugadores en WhatsApp, historias de Instagram o página web. Al abrirlo, verán directamente el portal público de tu club con el mapa interactivo y horarios disponibles en tiempo real.
-            </p>
-
-            <!-- URL Display and 1-Click Copy Box -->
-            <div class="space-y-2">
-              <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500">
-                Enlace Directo de Reserva
-              </label>
-              <div class="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-50 border border-slate-200 focus-within:border-[#0056FB] focus-within:bg-white transition-all">
-                <span class="pl-3 text-slate-400 font-mono text-xs">🌐</span>
-                <input
-                  type="text"
-                  readonly
-                  [value]="publicPortalUrl()"
-                  (click)="$any($event.target).select()"
-                  class="flex-1 bg-transparent border-none text-xs font-mono text-slate-800 select-all focus:outline-none"
-                />
-                <button
-                  type="button"
-                  (click)="copyPublicLink()"
-                  class="px-4 py-2 rounded-xl text-xs font-mono font-semibold transition-all flex items-center gap-1.5 shadow-xs"
-                  [ngClass]="hasCopiedLink() ? 'bg-emerald-600 text-white' : 'bg-[#0056FB] hover:bg-[#0048d6] text-white active:scale-95'"
-                >
-                  <span>{{ hasCopiedLink() ? '✓ Copiado' : '📋 Copiar' }}</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Quick Action Cards (WhatsApp & Direct Open) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <!-- Share on WhatsApp -->
-              <button
-                type="button"
-                (click)="shareViaWhatsapp()"
-                class="p-4 rounded-2xl bg-emerald-50/80 hover:bg-emerald-100/90 border border-emerald-200 text-left transition-all group flex items-start gap-3 active:scale-95"
-              >
-                <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-lg shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                  💬
-                </div>
-                <div class="space-y-0.5 min-w-0">
-                  <span class="font-sans font-semibold text-slate-900 text-xs block truncate">Compartir por WhatsApp</span>
-                  <span class="text-[11px] text-emerald-800 block leading-tight">Abre WhatsApp con mensaje y link listos para enviar</span>
-                </div>
-              </button>
-
-              <!-- Open Public Portal in New Tab -->
-              <button
-                type="button"
-                (click)="openPublicPortal()"
-                class="p-4 rounded-2xl bg-blue-50/80 hover:bg-blue-100/90 border border-blue-200 text-left transition-all group flex items-start gap-3 active:scale-95"
-              >
-                <div class="w-10 h-10 rounded-xl bg-[#0056FB] text-white flex items-center justify-center text-lg shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                  ↗
-                </div>
-                <div class="space-y-0.5 min-w-0">
-                  <span class="font-sans font-semibold text-slate-900 text-xs block truncate">Ver Portal Público</span>
-                  <span class="text-[11px] text-blue-800 block leading-tight">Probar y visualizar la página tal como la ven tus clientes</span>
-                </div>
-              </button>
-            </div>
-
-            <!-- Full Message Template Ready to Paste -->
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
-                  Plantilla de Mensaje para Clientes
-                </span>
-                <button
-                  type="button"
-                  (click)="copyFullMessage()"
-                  class="text-[11px] font-mono text-[#0056FB] hover:underline font-semibold flex items-center gap-1"
-                >
-                  <span>{{ hasCopiedMessage() ? '✓ Texto Copiado' : 'Copiar Texto Completo' }}</span>
-                </button>
-              </div>
-              <p class="text-xs text-slate-700 font-mono bg-white p-3 rounded-xl border border-slate-200/80 select-all leading-relaxed">
-                ¡Hola! 👋 Ya puedes reservar tu cancha en {{ clubName() }} online y en tiempo real. Ingresa aquí para ver las canchas libres y elegir tu horario: {{ publicPortalUrl() }}
-              </p>
-            </div>
-
-            <!-- Footer Tip & Close -->
-            <div class="flex items-center justify-between pt-2">
-              <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1">
-                <span>💡</span> Los clientes no necesitan instalar ninguna app.
-              </span>
-              <button
-                type="button"
-                (click)="closeShareModal()"
-                class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-mono text-xs uppercase tracking-wider transition-colors"
-              >
-                Cerrar
-              </button>
-            </div>
+        @if (filteredNotifications().length === 0) {
+          <div class="flex flex-col items-center gap-3 py-4 lg:py-10 text-center">
+            <span class="flex size-14 items-center justify-center rounded-full bg-surface-sunken text-ink-muted"><k-icon name="bell" [size]="28" /></span>
+            <p class="m-0 max-w-[260px] text-body text-ink-muted">Cuando llegue una reserva nueva, la ves aquí.</p>
           </div>
+        } @else {
+          <ul class="m-0 flex list-none flex-col gap-2 p-0">
+            @for (n of filteredNotifications(); track n.id) {
+              <li>
+                <button type="button" class="flex w-full items-start gap-3 rounded-lg border p-3 text-left" [class]="n.read ? 'border-line bg-surface-raised' : 'border-brand-600 bg-brand-50'" (click)="handleNotificationClick(n)">
+                  <k-icon [name]="n.origin === 'public' || n.type === 'booking_public' ? 'globe' : n.origin === 'admin' ? 'user' : n.type === 'booking_cancelled' ? 'circle-x' : 'store'" />
+                  <span class="min-w-0 flex-1">
+                    <span class="flex items-center justify-between gap-2 text-body-strong">{{ n.title }} @if (!n.read) { <span class="text-caption font-semibold text-brand-600">Nuevo</span> }</span>
+                    <span class="block text-body text-ink-muted">{{ n.message }}</span>
+                    <span class="block text-caption text-ink-muted">{{ formatNotifTimeAgo(n.timestamp) }}{{ n.courtName ? ' · ' + n.courtName : '' }}{{ n.timeStr ? ' · ' + n.timeStr : '' }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        <div footer class="flex justify-between gap-2">
+          <button type="button" class="k-btn k-btn--ghost" [disabled]="notifications().length === 0" (click)="clearAllNotifications()">Limpiar historial</button>
+          <button type="button" class="k-btn k-btn--secondary" [disabled]="unreadNotifsCount() === 0" (click)="markAllNotificationsRead()">Marcar leídos</button>
         </div>
-      }
-    </div>
-  `
+      </k-drawer>
+    }
+
+    <!-- Más secciones (celular) -->
+    @if (showMoreSheet()) {
+      <k-drawer title="Más" (closed)="showMoreSheet.set(false)">
+        <ul class="m-0 flex list-none flex-col gap-2 p-0">
+          @for (item of navItems(); track item.tab) {
+            @if (item.tab !== 'timeline') {
+              <li>
+                <button type="button" class="k-btn k-btn--secondary w-full justify-start" (click)="goTab(item.tab)"><k-icon [name]="item.icon" /> {{ item.label }}</button>
+              </li>
+            }
+          }
+          <li><button type="button" class="k-btn k-btn--secondary w-full justify-start" (click)="showMoreSheet.set(false); openShareModal()"><k-icon name="share" /> Compartir el portal de reservas</button></li>
+          <li><button type="button" class="k-btn k-btn--danger w-full justify-start" (click)="logout()"><k-icon name="log-out" /> Cerrar sesión</button></li>
+        </ul>
+      </k-drawer>
+    }
+
+    <!-- Compartir el portal -->
+    @if (showShareModal()) {
+      <k-modal title="Comparte tu portal de reservas" icon="share" (closed)="closeShareModal()">
+        Tus jugadores reservan desde este enlace, sin instalar nada ni crear cuenta.
+        @if (!isPublished()) {
+          <p class="k-alert k-alert--warning mb-0 mt-3"><k-icon name="warning" /> <span>Tu club aún no está publicado. Pídele al equipo de Kancha que lo active.</span></p>
+        }
+        <div class="k-field mt-3 text-left">
+          <label class="k-label" for="enlace">Enlace de reserva</label>
+          <input id="enlace" class="k-input" type="text" readonly [value]="publicPortalUrl()" (focus)="$any($event.target).select()" />
+        </div>
+        <div class="mt-3 flex flex-col gap-2">
+          <button type="button" class="k-btn k-btn--secondary w-full" (click)="copyPublicLink()"><k-icon name="copy" /> {{ hasCopiedLink() ? 'Enlace copiado' : 'Copiar enlace' }}</button>
+          <button type="button" class="k-btn k-btn--secondary w-full" (click)="copyFullMessage()"><k-icon name="copy" /> {{ hasCopiedMessage() ? 'Mensaje copiado' : 'Copiar mensaje para clientes' }}</button>
+          <button type="button" class="k-btn k-btn--primary w-full" (click)="shareViaWhatsapp()"><k-icon name="message" /> Compartir por WhatsApp</button>
+          <button type="button" class="k-btn k-btn--ghost w-full" (click)="openPublicPortal()"><k-icon name="globe" /> Ver el portal como lo ve un jugador</button>
+        </div>
+        <button actions type="button" class="k-btn k-btn--secondary" (click)="closeShareModal()">Cerrar</button>
+      </k-modal>
+    }
+`
 })
 export class ClubDashboardComponent implements OnInit, OnDestroy {
   readonly authStore = inject(AuthStore);
@@ -1916,6 +907,42 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
   readonly errorMessage = signal<string | null>(null);
 
   readonly countryCodes = COUNTRY_DIAL_CODES;
+  readonly durationText = durationLabel;
+  @ViewChild(ClubBusinessHoursManagerComponent) private hoursManager?: ClubBusinessHoursManagerComponent;
+
+  private readonly baseAnnouncementTags = ['Campeonato', 'Torneo Relámpago', 'Promoción', 'Aviso Importante', 'Evento'];
+  /** Etiquetas del anuncio; si el club guardó otra, se conserva. */
+  announcementTags(): string[] {
+    const current = this.announcementTag();
+    return !current || this.baseAnnouncementTags.includes(current) ? this.baseAnnouncementTags : [...this.baseAnnouncementTags, current];
+  }
+
+  /** Un solo botón: guarda los horarios con cambios y las duraciones/turnos/cancha. */
+  saveHoursAndSettings(): void {
+    if (this.hoursManager?.hasPendingChanges()) this.hoursManager.saveHours();
+    this.handleSaveSettings();
+  }
+  modalCustomerEmail = '';
+  readonly showMoreSheet = signal<boolean>(false);
+
+  private readonly allNav: { tab: AdminDashboardTab; label: string; icon: IconName; admin: boolean }[] = [
+    { tab: 'timeline', label: 'Agenda', icon: 'calendar', admin: false },
+    { tab: 'courts', label: 'Canchas', icon: 'land-plot', admin: true },
+    { tab: 'layout', label: 'Plano', icon: 'layout-grid', admin: true },
+    { tab: 'hours', label: 'Horarios', icon: 'clock', admin: true },
+    { tab: 'announcements', label: 'Anuncios', icon: 'megaphone', admin: true },
+    { tab: 'staff', label: 'Personal', icon: 'users', admin: true },
+    { tab: 'stats', label: 'Estadísticas', icon: 'chart-column', admin: true },
+    { tab: 'location', label: 'Mi club', icon: 'pin', admin: true }
+  ];
+  readonly navItems = computed(() => this.allNav.filter((item) => !item.admin || this.isOwnerOrAdmin()));
+  readonly sectionTitle = computed(() => this.allNav.find((item) => item.tab === this.activeTab())?.label ?? 'Panel');
+  readonly clubInitials = computed(() => initials(this.clubName()));
+  readonly activeCourts = computed(() => this.courts().filter((c) => c.is_active));
+  readonly bookingDurationOptions = computed(() => {
+    const allowed = this.settingsAllowedDurations();
+    return allowed.length > 0 ? allowed : [60];
+  });
 
   // Modal form bindings
   modalCourtId = '';
@@ -1937,29 +964,13 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
   blockModalEndTime = '12:00';
   blockModalWholeDay = false;
 
-  readonly blockKinds = [
-    { id: 'maintenance', label: 'Reparación / Mantenimiento', icon: '🛠️' },
-    { id: 'tournament', label: 'Campeonato / Torneo', icon: '🏆' },
-    { id: 'event', label: 'Evento Privado', icon: '🎪' },
-    { id: 'weather', label: 'Mal Tiempo / Lluvia', icon: '🌧️' },
-    { id: 'closure', label: 'Cierre Temporal', icon: '⛔' }
-  ];
+  readonly blockKinds = BLOCK_KINDS;
 
   // Permissions & Role Checks
   readonly isOwnerOrAdmin = computed(() => {
     if (this.authStore.isSuperadmin()) return true;
     const role = this.authStore.currentUser()?.memberships?.[0]?.role;
     return role === 'admin' || role === 'owner';
-  });
-
-  // Always displays club operational role inside the club dashboard
-  readonly userRoleBadge = computed(() => {
-    const user = this.authStore.currentUser();
-    if (!user) return 'Personal de Club';
-    const role = user.memberships?.[0]?.role;
-    if (role === 'staff') return '📋 Recepcionista';
-    if (role === 'owner') return '🏆 Dueño del Club';
-    return '🏢 Administrador de Club';
   });
 
   readonly clubId = computed(() => this.getActiveClubId() || this.clubInfo()?.club_id || '');
@@ -2081,10 +1092,10 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     this.loadBookings(clubId);
     this.loadBlocks(clubId);
     this.loadBusinessHours(clubId);
+    this.loadClubSettings(clubId);
     if (this.isOwnerOrAdmin()) {
       this.loadLayout(clubId);
       this.loadStaff(clubId);
-      this.loadClubSettings(clubId);
     }
   }
 
@@ -2323,6 +1334,189 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ---------- Navegación del panel ----------
+  selectTab(tab: AdminDashboardTab, ev?: Event): void {
+    ev?.preventDefault();
+    this.activeTab.set(tab);
+    this.showMoreSheet.set(false);
+    this.showNotificationsPanel.set(false);
+  }
+
+  goTab(tab: AdminDashboardTab): void {
+    this.activeTab.set(tab);
+    this.showMoreSheet.set(false);
+  }
+
+  openShareFromNav(ev: Event): void {
+    ev.preventDefault();
+    this.openShareModal();
+  }
+
+  logoutFromNav(ev: Event): void {
+    ev.preventDefault();
+    this.logout();
+  }
+
+  openNewFromNav(ev: Event): void {
+    ev.preventDefault();
+    this.activeTab.set('timeline');
+    this.openNewBookingModal();
+  }
+
+  openNoticesFromNav(ev: Event): void {
+    ev.preventDefault();
+    this.toggleNotificationsPanel();
+  }
+
+  openMoreFromNav(ev: Event): void {
+    ev.preventDefault();
+    this.showMoreSheet.set(true);
+  }
+
+  /** Hay un panel lateral abierto: los avisos de error se muestran dentro de él. */
+  hasOpenPanel(): boolean {
+    return !!(this.selectedBooking() || this.showCreateBookingModal() || this.showCreateBlockModal());
+  }
+
+  // ---------- Formulario de nueva reserva ----------
+  courtOptionLabel(c: AdminCourt): string {
+    return `${courtParts(c.name).title} · ${sportLabel(c.sport)}`;
+  }
+
+  /** Ajusta cancha, duración y precio a lo que el club tiene configurado. */
+  private prepareBookingForm(): void {
+    const active = this.activeCourts();
+    if (!active.some((c) => c.id === this.modalCourtId)) this.modalCourtId = active[0]?.id ?? '';
+    const allowed = this.bookingDurationOptions();
+    const wanted = this.settingsDefaultDuration();
+    this.modalDurationMinutes = allowed.includes(wanted) ? wanted : allowed[0];
+    this.modalCustomerEmail = '';
+    this.onDurationChange();
+  }
+
+  modalHourOptions(): { value: string; label: string }[] {
+    const date = this.modalDate || this.currentDate();
+    const weekday = (parseYmd(date).getDay() + 6) % 7;
+    const bh = this.businessHours().find((h) => h.weekday === weekday);
+    const step = Math.min(this.settingsSlotStep() ?? 60, 60) || 60;
+    let open = 7 * 60;
+    let close = 23 * 60;
+    if (bh) {
+      open = toMinutes(bh.opens_at);
+      close = toMinutes(bh.closes_at);
+      if (bh.closes_next_day || close <= open) close = 24 * 60;
+    }
+    const values: string[] = [];
+    for (let m = open; m < close; m += step) values.push(fromMinutes(m));
+    if (this.modalTime && !values.includes(this.modalTime)) values.push(this.modalTime);
+    return values.sort().map((value) => ({ value, label: clockText(value) }));
+  }
+
+  /** Avisa si la cancha ya está ocupada o bloqueada a esa hora, con lo que hay cargado en la agenda. */
+  modalAvailability(): { ok: boolean; text: string } | null {
+    const court = this.courts().find((c) => c.id === this.modalCourtId);
+    const date = this.modalDate;
+    const time = this.modalTime;
+    if (!court || !date || !time) return null;
+    const minutes = Number(this.modalDurationMinutes) || 60;
+    const start = Date.parse(`${date}T${time}:00-05:00`);
+    const end = start + minutes * 60000;
+    const name = courtParts(court.name).title;
+    const range = timeRange(time, fromMinutes(toMinutes(time) + minutes));
+
+    const booking = this.bookings().find(
+      (b) =>
+        b.court_id === court.id &&
+        b.status !== 'cancelled' &&
+        b.status !== 'expired' &&
+        start < Date.parse(b.period_end) &&
+        end > Date.parse(b.period_start)
+    );
+    if (booking) return { ok: false, text: `${name} ya tiene una reserva a esa hora (${booking.customer_name}).` };
+
+    const block = this.blocks().find(
+      (b) =>
+        (!b.court_id || b.court_id === court.id) &&
+        start < Date.parse(b.period_end) &&
+        end > Date.parse(b.period_start)
+    );
+    if (block) return { ok: false, text: `${name} está bloqueada a esa hora.` };
+
+    return { ok: true, text: `${name} libre de ${range}` };
+  }
+
+  closeFormDrawer(): void {
+    this.showCreateBookingModal.set(false);
+    this.showCreateBlockModal.set(false);
+    this.errorMessage.set(null);
+  }
+
+  switchToBlock(): void {
+    if (this.showCreateBlockModal()) return;
+    const courtId = this.modalCourtId;
+    const hourStr = this.modalTime;
+    this.showCreateBookingModal.set(false);
+    this.errorMessage.set(null);
+    this.openNewBlockModal({ courtId, hourStr });
+  }
+
+  switchToBooking(): void {
+    if (this.showCreateBookingModal()) return;
+    this.showCreateBlockModal.set(false);
+    this.errorMessage.set(null);
+    this.showCreateBookingModal.set(true);
+  }
+
+  // ---------- Detalle de la reserva ----------
+  statusTagOf(status: string): KStatus {
+    switch (status) {
+      case 'held':
+        return 'apartada';
+      case 'completed':
+        return 'completada';
+      case 'no_show':
+        return 'noasistio';
+      case 'cancelled':
+      case 'expired':
+        return 'cancelada';
+      default:
+        return 'confirmada';
+    }
+  }
+
+  payTagOf(b: AdminBooking): KStatus | null {
+    if (b.status === 'held' || b.status === 'cancelled' || b.status === 'expired') return null;
+    return b.payment_status === 'paid' ? 'pagado' : 'pendiente';
+  }
+
+  detailRows(b: AdminBooking): { label: string; value: string; icon?: IconName; big?: boolean }[] {
+    const start = isoToLocal(b.period_start, 'America/Bogota');
+    const end = isoToLocal(b.period_end, 'America/Bogota');
+    const created = b.created_at ? isoToLocal(b.created_at, 'America/Bogota') : null;
+    const origin =
+      b.origin === 'public'
+        ? { value: 'Web', icon: 'globe' as IconName }
+        : b.origin === 'admin'
+          ? { value: 'Admin', icon: 'user' as IconName }
+          : { value: 'Mostrador', icon: 'store' as IconName };
+    const rows: { label: string; value: string; icon?: IconName; big?: boolean }[] = [
+      { label: 'Código', value: b.code },
+      { label: 'Cancha', value: courtLabel(b.court_name) },
+      { label: 'Día', value: longDate(start.date) },
+      { label: 'Hora', value: timeRange(start.time, end.time) },
+      { label: 'Valor', value: formatMoney(b.price_cents), big: true },
+      { label: 'Origen', value: origin.value, icon: origin.icon }
+    ];
+    if (b.created_by_name && b.origin !== 'public') rows.push({ label: 'Creada por', value: b.created_by_name });
+    if (created) {
+      rows.push({
+        label: 'Creada',
+        value: `${shortDate(created.date).split(' ').slice(1).join(' ')}, ${clockText(created.time)}`
+      });
+    }
+    return rows;
+  }
+
   navigateDay(offset: number): void {
     const curr = new Date(this.currentDate() + 'T12:00:00-05:00');
     curr.setDate(curr.getDate() + offset);
@@ -2361,7 +1555,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     this.modalCustomerDialCode = DEFAULT_DIAL_CODE;
     this.modalCustomerPhone = '';
     this.modalPaymentStatus = 'pending';
-    this.onDurationChange();
+    this.prepareBookingForm();
     this.showCreateBookingModal.set(true);
   }
 
@@ -2375,7 +1569,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     this.modalCustomerDialCode = DEFAULT_DIAL_CODE;
     this.modalCustomerPhone = '';
     this.modalPaymentStatus = 'pending';
-    this.onDurationChange();
+    this.prepareBookingForm();
     this.showCreateBookingModal.set(true);
   }
 
@@ -2556,10 +1750,6 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     const clubId = this.getActiveClubId();
     if (!clubId) return;
 
-    if (!confirm('¿Estás seguro de que deseas desbloquear este horario y habilitar la cancha nuevamente?')) {
-      return;
-    }
-
     this.errorMessage.set(null);
     this.adminService.deleteBlock(clubId, blockId).subscribe({
       next: () => {
@@ -2577,26 +1767,12 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     return found ? `${found.name} (${found.sport})` : 'Cancha';
   }
 
-  getBlockKindLabel(kind: string): string {
-    switch (kind) {
-      case 'tournament': return 'Torneo / Campeonato';
-      case 'maintenance': return 'Mantenimiento / Reparación';
-      case 'event': return 'Evento Privado';
-      case 'weather': return 'Mal Tiempo / Lluvia';
-      case 'closure': return 'Cierre Temporal';
-      default: return 'Bloqueo';
-    }
+  blockKindIcon(kind: string): IconName {
+    return blockKindInfo(kind).icon;
   }
 
-  getBlockIcon(kind: string): string {
-    switch (kind) {
-      case 'tournament': return '🏆';
-      case 'maintenance': return '🛠️';
-      case 'event': return '🎪';
-      case 'weather': return '🌧️';
-      case 'closure': return '⛔';
-      default: return '🔒';
-    }
+  getBlockKindLabel(kind: string): string {
+    return blockKindInfo(kind).label;
   }
 
   toClubIso(date: string, time: string): string {
@@ -2672,6 +1848,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
         duration_minutes: Number(this.modalDurationMinutes) || 60,
         customer_name: this.modalCustomerName.trim(),
         customer_phone: formattedPhone,
+        customer_email: this.modalCustomerEmail.trim() || undefined,
         price_cents: Math.round(Number(this.modalPricePesos || 0) * 100) || 8000000,
         payment_status: this.modalPaymentStatus
       })
@@ -2784,7 +1961,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     if (event.courtId) {
       this.adminService.updateCourt(clubId, event.courtId, cleanData).subscribe({
         next: () => {
-          this.feedbackMessage.set('Pista actualizada correctamente.');
+          this.feedbackMessage.set('Cancha actualizada correctamente.');
           this.loadCourts(clubId);
         },
         error: (err) => this.errorMessage.set(this.extractErrorMessage(err))
@@ -2792,7 +1969,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     } else {
       this.adminService.createCourt(clubId, cleanData).subscribe({
         next: () => {
-          this.feedbackMessage.set('Nueva pista creada exitosamente.');
+          this.feedbackMessage.set('Nueva cancha creada exitosamente.');
           this.loadCourts(clubId);
         },
         error: (err) => this.errorMessage.set(this.extractErrorMessage(err))
@@ -2868,6 +2045,10 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
       next: (hours) => this.businessHours.set(hours),
       error: (e) => console.error('Error fetching business hours', e)
     });
+  }
+
+  onClubUpdated(u: { name: string; logo_url: string | null }): void {
+    this.clubInfo.update((i) => (i ? { ...i, club_name: u.name, logo_url: u.logo_url } : i));
   }
 
   loadClubSettings(clubId: string): void {
@@ -3013,7 +2194,6 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     const clubId = this.getActiveClubId();
     if (!clubId) return;
 
-    if (!confirm('¿Estás seguro de revocar el acceso de este usuario al club?')) return;
     this.errorMessage.set(null);
 
     this.adminService.deleteStaff(clubId, memberId).subscribe({
@@ -3075,7 +2255,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
   }
 
   copyFullMessage(): void {
-    const msg = `¡Hola! 👋 Ya puedes reservar tu cancha en ${this.clubName()} online y en tiempo real. Ingresa aquí para ver las canchas libres y elegir tu horario: ${this.publicPortalUrl()}`;
+    const msg = `¡Hola! Ya puedes reservar tu cancha en ${this.clubName()} online y en tiempo real. Ingresa aquí para ver las canchas libres y elegir tu horario: ${this.publicPortalUrl()}`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(msg).then(() => {
         this.hasCopiedMessage.set(true);
@@ -3085,7 +2265,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
   }
 
   shareViaWhatsapp(): void {
-    const msg = `¡Hola! 👋 Reserva tu cancha en ${this.clubName()} online aquí: ${this.publicPortalUrl()}`;
+    const msg = `¡Hola! Reserva tu cancha en ${this.clubName()} online aquí: ${this.publicPortalUrl()}`;
     const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
     if (typeof window !== 'undefined') {
       window.open(url, '_blank');
@@ -3104,7 +2284,7 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     const phone = this.cleanPhoneForWhatsApp(b.customer_phone);
     const isAuto = this.settingsCourtSelectionMode() === 'by_category';
     const courtPart = isAuto ? 'tu reserva deportiva' : `tu turno en ${b.court_name}`;
-    const msg = `¡Hola ${b.customer_name}! 👋 Te escribimos de ${this.clubName()} respecto a ${courtPart}.`;
+    const msg = `¡Hola ${b.customer_name}! Te escribimos de ${this.clubName()} respecto a ${courtPart}.`;
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
     if (typeof window !== 'undefined') {
       window.open(url, '_blank');
@@ -3116,8 +2296,8 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
     const phone = this.cleanPhoneForWhatsApp(b.customer_phone);
     const timeDisplay = this.formatBookingTime(b);
     const isAuto = this.settingsCourtSelectionMode() === 'by_category';
-    const courtLine = isAuto ? '' : `📍 Cancha: ${b.court_name}\n`;
-    const msg = `¡Hola ${b.customer_name}! 👋 Te saludamos de ${this.clubName()}.\n\nQueremos confirmar los detalles de tu reserva:\n${courtLine}📅 Fecha y Horario: ${timeDisplay}\n🎫 Código de reserva: ${b.code}\n\n¿Nos confirmas tu asistencia? ¡Te esperamos en la pista! 🎾⚽`;
+    const courtLine = isAuto ? '' : `Cancha: ${b.court_name}\n`;
+    const msg = `¡Hola ${b.customer_name}! Te saludamos de ${this.clubName()}.\n\nQueremos confirmar los detalles de tu reserva:\n${courtLine}Fecha y horario: ${timeDisplay}\nCódigo de reserva: ${b.code}\n\n¿Nos confirmas tu asistencia? ¡Te esperamos en la cancha!`;
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
     if (typeof window !== 'undefined') {
       window.open(url, '_blank');

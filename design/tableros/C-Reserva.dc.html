@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kancha C · Reserva, elegir hora</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cond{font-family:'Barlow Condensed',sans-serif}
+.num{font-variant-numeric:tabular-nums}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F5F7FA;font-family:Barlow,sans-serif;color:#0D1B2E">
+  <div style="background:#1E4FE0;color:#FFFFFF;padding:10px 16px 16px 8px;display:flex;align-items:center;gap:10px">
+    <button aria-label="Volver" style="width:44px;height:44px;border:0;background:transparent;color:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+    <div style="width:38px;height:38px;border-radius:999px;background:#FFFFFF;color:#0D1B2E;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none">CA</div>
+    <div style="display:flex;flex-direction:column;min-width:0">
+      <span style="font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Club Campestre Deportivo Alpha</span>
+      <span style="font-size:14px;color:#DCE5FF">Pereira · abierto de 6:00 a. m. a 11:00 p. m.</span>
+    </div>
+  </div>
+
+  <div style="padding:14px 16px 0;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{done}}" as="d" hint-placeholder-count="2">
+      <div style="display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;background:#FFFFFF;border:1px solid #DDE3EC;border-radius:10px">
+        <span style="width:24px;height:24px;border-radius:999px;background:#1E4FE0;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <span style="display:flex;flex-direction:column;flex:1">
+          <span style="font-size:14px;color:#4A5565">{{d.label}}</span>
+          <span style="font-size:16px;font-weight:600">{{d.value}}</span>
+        </span>
+        <a href="#" style="font-size:15px;font-weight:600;color:#1E4FE0;text-decoration:none;padding:12px 8px">Cambiar</a>
+      </div>
+    </sc-for>
+
+    <div style="background:#FFFFFF;border:2px solid #1E4FE0;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between">
+        <h1 class="cond" style="margin:0;font-size:30px;font-weight:800;text-transform:uppercase;line-height:1">Elige la hora</h1>
+        <span style="font-size:14px;color:#4A5565">Paso 3 de 5</span>
+      </div>
+      <div role="tablist" aria-label="Franja del día" style="display:flex;gap:6px">
+        <button role="tab" style="height:44px;flex:1;border:1px solid #DDE3EC;border-radius:999px;background:#FFFFFF;font-size:15px;font-weight:600;color:#0D1B2E">Mañana</button>
+        <button role="tab" aria-selected="true" style="height:44px;flex:1;border:0;border-radius:999px;background:#0D1B2E;font-size:15px;font-weight:600;color:#FFFFFF">Tarde</button>
+        <button role="tab" style="height:44px;flex:1;border:1px solid #DDE3EC;border-radius:999px;background:#FFFFFF;font-size:15px;font-weight:600;color:#0D1B2E">Noche</button>
+      </div>
+      <div style="display:flex;flex-direction:column">
+        <sc-for list="{{slots}}" as="s" hint-placeholder-count="6">
+          <button aria-pressed="{{s.pressed}}" style="min-height:48px;display:flex;align-items:center;gap:12px;padding:0 10px;border:0;border-top:1px solid #EEF1F5;text-align:left;{{s.box}}">
+            <span class="cond num" style="font-size:28px;font-weight:700;width:62px;text-align:right;line-height:1">{{s.time}}</span>
+            <span style="font-size:14px;font-weight:600;width:34px">{{s.mer}}</span>
+            <span style="font-size:15px;flex:1;display:flex;align-items:center;gap:6px;color:{{s.noteColor}}">{{s.note}}</span>
+            <span class="cond num" style="font-size:22px;font-weight:700">{{s.price}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed #A9B4C4;border-radius:10px;color:#4A5565">
+      <span class="cond" style="font-size:22px;font-weight:700;width:24px;text-align:center">4</span>
+      <span style="display:flex;flex-direction:column"><span style="font-size:16px;font-weight:600;color:#0D1B2E">Cancha</span><span style="font-size:14px">Te asignamos una libre al apartar</span></span>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:14px 16px 24px;background:#0D1B2E;color:#FFFFFF;display:flex;align-items:center;gap:14px">
+    <div style="display:flex;flex-direction:column;flex:1">
+      <span style="font-size:14px;color:#C9D2DE">Jue 18 dic · 4:00 p. m.</span>
+      <span class="cond num" style="font-size:34px;font-weight:800;line-height:1;color:#96C8DB">$65.000</span>
+      <span style="font-size:14px;color:#C9D2DE">Pagas en el club</span>
+    </div>
+    <a href="#" style="height:54px;padding:0 20px;border-radius:10px;background:#96C8DB;color:#0D1B2E;font-size:17px;font-weight:700;text-decoration:none;display:flex;align-items:center;gap:8px">Apartar cancha<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mk = (time, mer, note, kind) => {
+      const sel = kind === 'sel', full = kind === 'full', taken = kind === 'taken';
+      return {
+        time, mer, note, pressed: sel ? 'true' : 'false',
+        price: full || taken ? '' : '$65.000',
+        noteColor: taken ? '#93370D' : full ? '#4A5565' : sel ? '#0D1B2E' : '#085D3A',
+        box: sel ? 'background:#96C8DB;color:#0D1B2E;border-radius:8px;'
+          : full ? 'background:transparent;color:#4A5565;text-decoration:line-through;'
+          : taken ? 'background:#FFF8E6;color:#4A5565;'
+          : 'background:transparent;color:#0D1B2E;'
+      };
+    };
+    return {
+      done: [
+        { label: 'Día', value: 'Jueves 18 de diciembre' },
+        { label: 'Deporte y duración', value: 'Pádel · 1 hora' }
+      ],
+      slots: [
+        mk('12:00', 'm.', '2 libres', 'ok'),
+        mk('1:00', 'p. m.', '2 libres', 'ok'),
+        mk('2:00', 'p. m.', 'Sin cupos', 'full'),
+        mk('3:00', 'p. m.', 'Queda 1', 'ok'),
+        mk('4:00', 'p. m.', '2 libres · elegida', 'sel'),
+        mk('5:00', 'p. m.', 'Alguien la acaba de tomar', 'taken')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

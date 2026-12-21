@@ -6,11 +6,17 @@ import {
   inject,
   signal
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../../../core/state/auth.store';
+import { initials } from '../../../../shared/format';
+import { KDrawerComponent } from '../../../../shared/ui/k-drawer.component';
+import { KIconComponent } from '../../../../shared/ui/k-icon.component';
+import { KLogoComponent } from '../../../../shared/ui/k-logo.component';
+import { KModalComponent } from '../../../../shared/ui/k-modal.component';
+import { KSwitchComponent } from '../../../../shared/ui/k-switch.component';
 import {
   SuperadminClub,
   SuperadminClubCreate,
@@ -22,807 +28,374 @@ import {
 @Component({
   selector: 'app-superadmin-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [NgTemplateOutlet, FormsModule, RouterLink, KDrawerComponent, KIconComponent, KLogoComponent, KModalComponent, KSwitchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-screen bg-white text-slate-900 flex flex-col selection:bg-[#0056FB] selection:text-white relative overflow-hidden font-sans">
-      <!-- Clean Luminous Ambient Glow -->
-      <div class="ambient-lighting"></div>
+    <div class="min-h-screen bg-surface text-ink">
+      <!-- Riel oscuro (escritorio) -->
+      <nav class="fixed inset-y-0 left-0 z-30 hidden w-24 flex-col gap-1 bg-ink p-2 lg:flex" aria-label="Consola de Kancha">
+        <div class="flex justify-center pb-4 pt-3"><k-logo [size]="40" [wordmark]="false" [inverted]="true" /></div>
+        <a href="#clubes" aria-current="page" class="flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-md bg-accent-300 text-caption font-semibold text-ink no-underline" (click)="$event.preventDefault()">
+          <k-icon name="layout-grid" [size]="24" /> Clubes
+        </a>
+        <a routerLink="/admin" class="flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-md text-caption font-semibold text-on-brand-muted no-underline hover:text-on-brand">
+          <k-icon name="calendar" [size]="24" /> Panel
+        </a>
+        <button type="button" class="mt-auto flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-md border-0 bg-transparent text-caption font-semibold text-on-brand-muted hover:text-on-brand" (click)="logout()">
+          <k-icon name="log-out" [size]="24" /> Salir
+        </button>
+      </nav>
 
-      <!-- Top Global Header -->
-      <header class="border-b border-slate-200/80 bg-white/90 backdrop-blur-xl sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
-          <div class="flex items-center gap-4">
-            <img src="logo-mark.svg" alt="Canchariane" class="w-10 h-10 rounded-2xl shadow-xs" />
+      <div class="lg:pl-24">
+        <header class="sticky top-0 z-20 flex items-center gap-3 bg-ink px-4 py-3 text-on-brand lg:hidden">
+          <k-logo [size]="28" [inverted]="true" />
+          <span class="rounded-sm bg-accent-300 px-2 py-0.5 text-label font-bold text-ink">Consola</span>
+          <button type="button" class="k-btn k-btn--ghost ml-auto text-on-brand" (click)="logout()"><k-icon name="log-out" /> Salir</button>
+        </header>
+
+        <main class="mx-auto w-full max-w-[1600px] px-4 py-4 lg:px-8 lg:py-6">
+          <div class="mb-3 lg:mb-4 flex items-end justify-between gap-3">
             <div>
-              <div class="flex items-center gap-2.5">
-                <h1 class="font-display font-semibold text-slate-900 text-sm sm:text-base tracking-wide">
-                  Superadministración Global
-                </h1>
-                <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0056FB] border border-blue-200 text-[10px] font-mono tracking-wider uppercase flex items-center gap-1.5 font-medium">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#0056FB]"></span>
-                  Tenant Engine
-                </span>
-              </div>
-              <p class="text-[11px] text-slate-500 font-mono tracking-wider uppercase">
-                Control Central de Clubes, Membresías y Plataforma
-              </p>
+              <p class="m-0 text-label font-semibold text-ink-muted">Consola de Kancha</p>
+              <h1 class="m-0 font-display text-display-lg uppercase leading-none">Clubes</h1>
+            </div>
+            <button type="button" class="k-btn k-btn--primary" (click)="openCreateModal()"><k-icon name="plus" /> Crear club</button>
+          </div>
+
+          @if (feedbackMessage()) {
+            <p class="k-alert k-alert--success mb-3 lg:mb-4 mt-0" role="status">
+              <k-icon name="check" />
+              <span class="flex-1">{{ feedbackMessage() }}</span>
+              <button type="button" class="k-btn k-btn--ghost k-btn--icon -my-2 -mr-2 text-pagado-fg" aria-label="Cerrar aviso" (click)="feedbackMessage.set(null)"><k-icon name="close" [size]="18" /></button>
+            </p>
+          }
+
+          <!-- Cifras -->
+          <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <section class="k-club" aria-label="Clubes activos">
+              <p class="m-0 text-label text-ink-muted">Clubes activos</p>
+              <p class="k-num m-0 font-display text-display-lg leading-none">{{ stats()?.active_clubs ?? 0 }}</p>
+              <p class="m-0 text-label text-ink-muted">De {{ stats()?.total_clubs ?? 0 }} registrados</p>
+            </section>
+            <section class="k-club" aria-label="Suspendidos">
+              <p class="m-0 text-label text-ink-muted">Sin servicio</p>
+              <p class="k-num m-0 font-display text-display-lg leading-none">{{ inactiveCount() }}</p>
+              <p class="m-0 text-label text-ink-muted">No reciben reservas</p>
+            </section>
+            <section class="k-club" aria-label="Canchas">
+              <p class="m-0 text-label text-ink-muted">Canchas</p>
+              <p class="k-num m-0 font-display text-display-lg leading-none">{{ stats()?.total_courts ?? 0 }}</p>
+              <p class="m-0 text-label text-ink-muted">En toda la plataforma</p>
+            </section>
+            <section class="k-club" aria-label="Reservas">
+              <p class="m-0 text-label text-ink-muted">Reservas</p>
+              <p class="k-num m-0 font-display text-display-lg leading-none">{{ stats()?.total_bookings ?? 0 }}</p>
+              <p class="m-0 text-label text-ink-muted">En total</p>
+            </section>
+          </div>
+
+          <!-- Búsqueda y filtros -->
+          <div class="mt-3 lg:mt-4 flex flex-col gap-3 lg:flex-row lg:items-center">
+            <label class="k-input flex items-center gap-2 text-ink-muted focus-within:outline-3 focus-within:outline-brand-600 lg:w-80">
+              <k-icon name="search" />
+              <input type="search" class="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-muted" placeholder="Buscar club" aria-label="Buscar club por nombre o dirección del portal" [(ngModel)]="searchQuery" name="buscar" (ngModelChange)="onSearchChange()" />
+            </label>
+            <div role="group" aria-label="Filtrar por estado" class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
+              @for (f of statusFilters; track f.key) {
+                <button
+                  type="button"
+                  class="inline-flex min-h-10 lg:min-h-11 shrink-0 items-center rounded-full px-4 text-body-strong"
+                  [class]="selectedStatus === f.key ? 'bg-ink text-surface-raised' : 'border border-line bg-surface-raised'"
+                  [attr.aria-pressed]="selectedStatus === f.key"
+                  (click)="setStatus(f.key)"
+                >{{ f.label }}</button>
+              }
             </div>
           </div>
 
-          <!-- Actions & Profile -->
-          <div class="flex items-center gap-3 sm:gap-4">
-            <a
-              routerLink="/admin"
-              class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-950 font-mono text-xs uppercase tracking-wider transition-colors shadow-xs"
-              title="Ir al panel del club activo"
-            >
-              <span>Panel de Club</span>
-              <span>↗</span>
-            </a>
-
-            <button
-              type="button"
-              (click)="openCreateModal()"
-              class="px-4 py-2 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] text-white font-mono text-xs uppercase tracking-wider font-medium transition-all shadow-md active:scale-95 flex items-center gap-1.5"
-            >
-              <span>+ Nuevo Club</span>
-            </button>
-
-            <!-- User Menu -->
-            <div class="flex items-center gap-2.5 pl-3 border-l border-slate-200">
-              <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-mono font-medium text-slate-700 shadow-xs">
-                {{ authStore.userInitials() }}
-              </div>
-              <button
-                type="button"
-                (click)="logout()"
-                class="text-xs uppercase tracking-wider font-mono text-slate-500 hover:text-slate-900 transition-colors hidden sm:inline"
-              >
-                Salir
-              </button>
+          @if (clubs().length === 0) {
+            <div class="mt-3 lg:mt-4 flex flex-col items-center gap-3 rounded-lg border border-line bg-surface-raised px-4 py-4 lg:py-10 text-center">
+              <span class="flex size-14 items-center justify-center rounded-full bg-surface-sunken text-ink-muted"><k-icon name="search" [size]="28" /></span>
+              <h2 class="m-0 text-title font-bold">No hay clubes con esos filtros</h2>
+              <p class="m-0 max-w-[280px] text-body text-ink-muted">Prueba con otra búsqueda o crea un club nuevo.</p>
             </div>
-          </div>
-        </div>
-      </header>
+          } @else {
+            <!-- Tabla (escritorio) -->
+            <div class="mt-3 lg:mt-4 hidden rounded-lg border border-line bg-surface-raised lg:block">
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="border-b border-line text-label text-ink-muted">
+                    <th scope="col" class="px-4 py-3 font-semibold">Club</th>
+                    <th scope="col" class="px-4 py-3 font-semibold">Dirección</th>
+                    <th scope="col" class="px-4 py-3 text-right font-semibold">Canchas</th>
+                    <th scope="col" class="px-4 py-3 text-right font-semibold">Miembros</th>
+                    <th scope="col" class="px-4 py-3 font-semibold">Estado</th>
+                    <th scope="col" class="px-4 py-3"><span class="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of clubs(); track c.id) {
+                    <tr class="border-b border-line-subtle last:border-b-0">
+                      <td class="px-4 py-3">
+                        <span class="flex items-center gap-3">
+                          <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-ink text-label font-bold text-surface-raised" aria-hidden="true">{{ initials(c.name) }}</span>
+                          <span class="min-w-0">
+                            <span class="block text-body-strong">{{ c.name }}</span>
+                            <span class="block text-label text-ink-muted">/c/{{ c.slug }}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td class="max-w-[260px] truncate px-4 py-3 text-body text-ink-muted">{{ c.address || '—' }}</td>
+                      <td class="k-num px-4 py-3 text-right text-body">{{ c.courts_count }}</td>
+                      <td class="k-num px-4 py-3 text-right text-body">{{ c.members_count }}</td>
+                      <td class="px-4 py-3"><ng-container *ngTemplateOutlet="stateTag; context: { $implicit: c }" /></td>
+                      <td class="px-4 py-3"><div class="flex items-center justify-end gap-2"><ng-container *ngTemplateOutlet="rowActions; context: { $implicit: c }" /></div></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
 
-      <!-- Main Layout -->
-      <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full flex-1 space-y-8 relative z-10">
-        <!-- Notification Message -->
-        @if (feedbackMessage()) {
-          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between font-mono animate-in fade-in">
-            <span>{{ feedbackMessage() }}</span>
-            <button type="button" (click)="feedbackMessage.set(null)" class="text-emerald-600 hover:text-emerald-950">✕</button>
+            <!-- Tarjetas (celular) -->
+            <ul class="m-0 mt-3 lg:mt-4 flex list-none flex-col gap-3 p-0 lg:hidden">
+              @for (c of clubs(); track c.id) {
+                <li class="k-club">
+                  <div class="flex items-center gap-3">
+                    <span class="flex size-11 shrink-0 items-center justify-center rounded-md bg-ink text-label font-bold text-surface-raised" aria-hidden="true">{{ initials(c.name) }}</span>
+                    <div class="min-w-0 flex-1">
+                      <p class="m-0 truncate text-body-lg font-semibold">{{ c.name }}</p>
+                      <p class="m-0 truncate text-label text-ink-muted">/c/{{ c.slug }} · {{ c.courts_count }} {{ c.courts_count === 1 ? 'cancha' : 'canchas' }} · {{ c.members_count }} {{ c.members_count === 1 ? 'miembro' : 'miembros' }}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <ng-container *ngTemplateOutlet="stateTag; context: { $implicit: c }" />
+                    <div class="flex items-center gap-2"><ng-container *ngTemplateOutlet="rowActions; context: { $implicit: c }" /></div>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </main>
+      </div>
+    </div>
+
+    <!-- Estado del club (icono + texto) -->
+    <ng-template #stateTag let-c>
+      @if (c.subscription_status === 'suspended') {
+        <span class="k-tag k-tag--cancelada"><k-icon name="circle-slash" [size]="14" [strokeWidth]="2.4" /> Suspendido</span>
+      } @else if (!isClubOnline(c)) {
+        <span class="k-tag k-tag--pendiente"><k-icon name="hourglass" [size]="14" [strokeWidth]="2.4" /> Sin activar</span>
+      } @else if (c.subscription_status === 'trial') {
+        <span class="k-tag k-tag--confirmada"><k-icon name="check" [size]="14" [strokeWidth]="2.4" /> En prueba</span>
+      } @else {
+        <span class="k-tag k-tag--pagado"><k-icon name="check" [size]="14" [strokeWidth]="2.4" /> Activo</span>
+      }
+    </ng-template>
+
+    <!-- Suspender o activar + menú -->
+    <ng-template #rowActions let-c>
+      @if (isClubOnline(c)) {
+        <button type="button" class="k-btn k-btn--secondary" [attr.aria-label]="'Suspender ' + c.name" (click)="suspendingClub.set(c)"><k-icon name="circle-slash" /> Suspender</button>
+      } @else {
+        <button type="button" class="k-btn" [class]="c.subscription_status === 'suspended' ? 'k-btn--secondary' : 'k-btn--brand'" [attr.aria-label]="'Activar ' + c.name" (click)="togglePower(c)"><k-icon name="check" /> Activar</button>
+      }
+      <div class="relative">
+        <button type="button" class="k-btn k-btn--secondary k-btn--icon" aria-haspopup="menu" [attr.aria-expanded]="openMenuId() === c.id" [attr.aria-label]="'Más opciones de ' + c.name" (click)="openMenuId.set(openMenuId() === c.id ? null : c.id)"><k-icon name="more" /></button>
+        @if (openMenuId() === c.id) {
+          <div class="fixed inset-0 z-40" (click)="openMenuId.set(null)"></div>
+          <div role="menu" class="absolute right-0 top-12 z-50 w-56 rounded-lg border border-line bg-surface-raised p-1 shadow-lg" (keydown.escape)="openMenuId.set(null)">
+            <button role="menuitem" type="button" class="k-btn k-btn--ghost w-full justify-start text-ink" (click)="openMenuId.set(null); openEditModal(c)"><k-icon name="pencil" /> Editar club</button>
+            <button role="menuitem" type="button" class="k-btn k-btn--ghost w-full justify-start text-ink" (click)="openMenuId.set(null); openMemberModal(c)"><k-icon name="users" /> Gestionar miembros</button>
+            <a role="menuitem" class="k-btn k-btn--ghost w-full justify-start text-ink" [href]="'/c/' + c.slug" target="_blank" rel="noopener noreferrer" (click)="openMenuId.set(null)"><k-icon name="globe" /> Ver portal público</a>
+            <button role="menuitem" type="button" class="k-btn k-btn--ghost w-full justify-start text-cancelada-fg" (click)="openMenuId.set(null); openDeleteModal(c)"><k-icon name="trash" /> Eliminar club</button>
           </div>
         }
+      </div>
+    </ng-template>
 
-        <!-- Platform-Wide KPI Monoliths -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5">
-          <div class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-between group hover:border-[#0056FB]/40 transition-all duration-300">
+    <!-- Crear club -->
+    @if (showCreateModal()) {
+      <k-drawer title="Crear club" (closed)="showCreateModal.set(false)">
+        @if (modalError(); as msg) { <p class="k-alert k-alert--danger mb-3 mt-0" role="alert"><k-icon name="circle-alert" /> <span>{{ msg }}</span></p> }
+        <form id="crear-club" class="flex flex-col gap-3 lg:gap-4" (ngSubmit)="submitCreateClub()">
+          <div class="k-field">
+            <label class="k-label" for="cc-nombre">Nombre del club</label>
+            <input id="cc-nombre" name="ccNombre" class="k-input" type="text" required placeholder="Ej: Canchas El Dorado" [(ngModel)]="createForm.name" (ngModelChange)="onNameChange()" />
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="cc-slug">Dirección del portal</label>
+            <div class="k-input flex items-center gap-1 text-ink-muted focus-within:outline-3 focus-within:outline-brand-600">/c/ <input id="cc-slug" name="ccSlug" class="min-w-0 flex-1 bg-transparent text-ink outline-none" type="text" required [(ngModel)]="createForm.slug" /></div>
+            <span class="k-help">Así lo encuentran los jugadores: kancha.co/c/{{ createForm.slug || 'tu-club' }}</span>
+          </div>
+          <div class="grid gap-3 lg:gap-4 sm:grid-cols-2">
+            <div class="k-field">
+              <label class="k-label" for="cc-dir">Dirección (opcional)</label>
+              <input id="cc-dir" name="ccDir" class="k-input" type="text" [(ngModel)]="createForm.address" />
+            </div>
+            <div class="k-field">
+              <label class="k-label" for="cc-tel">Teléfono (opcional)</label>
+              <input id="cc-tel" name="ccTel" class="k-input" type="tel" [(ngModel)]="createForm.phone" />
+            </div>
+          </div>
+
+          <fieldset class="m-0 flex flex-col gap-3 border-0 p-0">
+            <legend class="m-0 p-0 text-title font-bold">Primer administrador</legend>
+            <p class="m-0 text-label text-ink-muted">Si lo dejas vacío, creas el club sin administrador y lo asignas después en "Gestionar miembros".</p>
+            <div class="grid gap-3 lg:gap-4 sm:grid-cols-2">
+              <div class="k-field">
+                <label class="k-label" for="cc-an">Nombre</label>
+                <input id="cc-an" name="ccAn" class="k-input" type="text" autocomplete="off" [(ngModel)]="createForm.admin_user_name" />
+              </div>
+              <div class="k-field">
+                <label class="k-label" for="cc-ae">Correo</label>
+                <input id="cc-ae" name="ccAe" class="k-input" type="email" autocomplete="off" placeholder="admin@club.co" [(ngModel)]="createForm.admin_user_email" />
+              </div>
+            </div>
+            <div class="k-field">
+              <label class="k-label" for="cc-ap">Contraseña inicial</label>
+              <input id="cc-ap" name="ccAp" class="k-input" type="text" autocomplete="off" placeholder="Mínimo 6 caracteres" [(ngModel)]="createForm.admin_user_password" />
+            </div>
+          </fieldset>
+
+          <div class="flex items-center gap-3">
+            <k-switch [checked]="!!createForm.is_published" label="Activar el club ahora" (toggled)="createForm.is_published = !createForm.is_published" />
             <div>
-              <span class="text-[10px] text-slate-400 uppercase font-mono tracking-[0.2em] block mb-1">Clubes Activos</span>
-              <div class="text-2xl sm:text-3xl font-serif italic text-slate-900">
-                {{ stats()?.active_clubs ?? 0 }} <span class="text-sm font-sans font-normal text-slate-400">/ {{ stats()?.total_clubs ?? 0 }}</span>
-              </div>
-              <span class="text-[10px] text-slate-500 font-mono mt-0.5 block">Total de tenants</span>
-            </div>
-            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-[#0056FB] font-mono text-xs sm:text-sm group-hover:scale-105 transition-transform shadow-xs">
-              🏢
+              <p class="m-0 text-body-strong">Activar ahora</p>
+              <p class="m-0 text-label text-ink-muted">Si lo dejas apagado, el club se crea sin recibir reservas.</p>
             </div>
           </div>
+        </form>
+        <div footer class="flex justify-end gap-2">
+          <button type="button" class="k-btn k-btn--secondary" (click)="showCreateModal.set(false)">Cancelar</button>
+          <button type="submit" form="crear-club" class="k-btn k-btn--primary" [disabled]="isSubmitting()"><k-icon name="check" /> {{ isSubmitting() ? 'Creando…' : 'Crear club' }}</button>
+        </div>
+      </k-drawer>
+    }
 
-          <div class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-between group hover:border-[#0056FB]/40 transition-all duration-300">
+    <!-- Editar club -->
+    @if (editingClub(); as club) {
+      <k-drawer title="Editar club" (closed)="editingClub.set(null)">
+        @if (modalError(); as msg) { <p class="k-alert k-alert--danger mb-3 mt-0" role="alert"><k-icon name="circle-alert" /> <span>{{ msg }}</span></p> }
+        <form id="editar-club" class="flex flex-col gap-3 lg:gap-4" (ngSubmit)="submitEditClub()">
+          <div class="k-field">
+            <label class="k-label" for="ec-nombre">Nombre del club</label>
+            <input id="ec-nombre" name="ecNombre" class="k-input" type="text" required [(ngModel)]="editForm.name" />
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="ec-slug">Dirección del portal</label>
+            <div class="k-input flex items-center gap-1 text-ink-muted focus-within:outline-3 focus-within:outline-brand-600">/c/ <input id="ec-slug" name="ecSlug" class="min-w-0 flex-1 bg-transparent text-ink outline-none" type="text" required [(ngModel)]="editForm.slug" /></div>
+          </div>
+          <div class="grid gap-3 lg:gap-4 sm:grid-cols-2">
+            <div class="k-field">
+              <label class="k-label" for="ec-dir">Dirección</label>
+              <input id="ec-dir" name="ecDir" class="k-input" type="text" [(ngModel)]="editForm.address" />
+            </div>
+            <div class="k-field">
+              <label class="k-label" for="ec-tel">Teléfono</label>
+              <input id="ec-tel" name="ecTel" class="k-input" type="tel" [(ngModel)]="editForm.phone" />
+            </div>
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="ec-zona">Zona horaria</label>
+            <input id="ec-zona" name="ecZona" class="k-input" type="text" [(ngModel)]="editForm.timezone" />
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="ec-estado">Suscripción</label>
+            <select id="ec-estado" name="ecEstado" class="k-input" [(ngModel)]="editForm.subscription_status">
+              <option value="active">Activa</option>
+              <option value="trial">En prueba</option>
+              <option value="suspended">Suspendida</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-3">
+            <k-switch [checked]="!!editForm.is_published" label="Mostrar el club en el directorio" (toggled)="editForm.is_published = !editForm.is_published" />
             <div>
-              <span class="text-[10px] text-slate-400 uppercase font-mono tracking-[0.2em] block mb-1">Pistas Totales</span>
-              <div class="text-2xl sm:text-3xl font-serif italic text-slate-900">
-                {{ stats()?.total_courts ?? 0 }}
-              </div>
-              <span class="text-[10px] text-slate-500 font-mono mt-0.5 block">Canchas en red</span>
-            </div>
-            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-[#0056FB] font-mono text-xs sm:text-sm group-hover:scale-105 transition-transform shadow-xs">
-              🎾
+              <p class="m-0 text-body-strong">Visible en el directorio</p>
+              <p class="m-0 text-label text-ink-muted">Si lo apagas, los jugadores no lo encuentran.</p>
             </div>
           </div>
+        </form>
+        <div footer class="flex justify-end gap-2">
+          <button type="button" class="k-btn k-btn--secondary" (click)="editingClub.set(null)">Cancelar</button>
+          <button type="submit" form="editar-club" class="k-btn k-btn--primary" [disabled]="isSubmitting()"><k-icon name="check" /> {{ isSubmitting() ? 'Guardando…' : 'Guardar cambios' }}</button>
+        </div>
+      </k-drawer>
+    }
 
-          <div class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-between group hover:border-[#0056FB]/40 transition-all duration-300">
-            <div>
-              <span class="text-[10px] text-slate-400 uppercase font-mono tracking-[0.2em] block mb-1">Reservas Totales</span>
-              <div class="text-2xl sm:text-3xl font-serif italic text-slate-900">
-                {{ stats()?.total_bookings ?? 0 }}
-              </div>
-              <span class="text-[10px] text-slate-500 font-mono mt-0.5 block">Partidos agendados</span>
-            </div>
-            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-[#0056FB] font-mono text-xs sm:text-sm group-hover:scale-105 transition-transform shadow-xs">
-              📅
-            </div>
-          </div>
-
-          <div class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-between group hover:border-[#0056FB]/40 transition-all duration-300">
-            <div>
-              <span class="text-[10px] text-slate-400 uppercase font-mono tracking-[0.2em] block mb-1">Usuarios Globales</span>
-              <div class="text-2xl sm:text-3xl font-serif italic text-slate-900">
-                {{ stats()?.total_users ?? 0 }}
-              </div>
-              <span class="text-[10px] text-slate-500 font-mono mt-0.5 block">Cuentas activas</span>
-            </div>
-            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-[#0056FB] font-mono text-xs sm:text-sm group-hover:scale-105 transition-transform shadow-xs">
-              👥
-            </div>
+    <!-- Miembros del club -->
+    @if (managingMemberClub(); as club) {
+      <k-drawer title="Miembros del club" (closed)="managingMemberClub.set(null)">
+        <div class="k-club mb-3 lg:mb-4 flex-row items-center">
+          <span class="flex size-11 shrink-0 items-center justify-center rounded-md bg-ink text-label font-bold text-surface-raised" aria-hidden="true">{{ initials(club.name) }}</span>
+          <div class="min-w-0 flex-1">
+            <p class="m-0 truncate text-body-lg font-semibold">{{ club.name }}</p>
+            <p class="m-0 text-label text-ink-muted">{{ club.members_count }} {{ club.members_count === 1 ? 'miembro' : 'miembros' }} · {{ club.courts_count }} {{ club.courts_count === 1 ? 'cancha' : 'canchas' }}</p>
           </div>
         </div>
-
-        <!-- Club Management Console -->
-        <div class="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-          <!-- Control Bar -->
-          <div class="p-6 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
-            <div>
-              <h2 class="font-serif italic text-xl sm:text-2xl text-slate-900">Gestión de Clubes Deportivos</h2>
-              <p class="text-xs text-slate-500 font-mono mt-0.5">Crea, edita y configura los parámetros de cada club en la plataforma</p>
-            </div>
-
-            <!-- Filters -->
-            <div class="flex flex-wrap items-center gap-3">
-              <!-- Search box -->
-              <div class="relative min-w-[220px]">
-                <input
-                  type="text"
-                  [(ngModel)]="searchQuery"
-                  (input)="onSearchChange()"
-                  placeholder="Buscar por nombre o slug..."
-                  class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0056FB] transition-colors"
-                />
-                <span class="absolute left-3 top-2.5 text-slate-400 text-xs">🔍</span>
-              </div>
-
-              <!-- Status filter -->
-              <select
-                [(ngModel)]="selectedStatus"
-                (change)="loadClubs()"
-                class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 focus:outline-none focus:border-[#0056FB] transition-colors font-mono"
-              >
-                <option value="all">Todos los Estados</option>
-                <option value="active">Prendidos (Al día)</option>
-                <option value="suspended">Apagados (Sin Pago / Suspendidos)</option>
-                <option value="trial">En Prueba (Trial)</option>
-              </select>
-
-              <button
-                type="button"
-                (click)="loadAllData()"
-                class="p-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition-colors shadow-xs"
-                title="Recargar datos"
-              >
-                🔄
-              </button>
-            </div>
+        @if (modalError(); as msg) { <p class="k-alert k-alert--danger mb-3 mt-0" role="alert"><k-icon name="circle-alert" /> <span>{{ msg }}</span></p> }
+        <h3 class="m-0 text-title font-bold">Asignar a alguien</h3>
+        <p class="m-0 mb-3 text-label text-ink-muted">Si el correo ya tiene cuenta, se le da acceso a este club. Si no, se crea con la contraseña que escribas.</p>
+        <form id="asignar-miembro" class="flex flex-col gap-3 lg:gap-4" (ngSubmit)="submitAssignMember()">
+          <div class="k-field">
+            <label class="k-label" for="mb-correo">Correo</label>
+            <input id="mb-correo" name="mbCorreo" class="k-input" type="email" required autocomplete="off" placeholder="persona@correo.com" [(ngModel)]="memberForm.email" />
           </div>
-
-          <!-- Table of Clubs -->
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-mono uppercase tracking-wider text-slate-600">
-                  <th class="py-3.5 px-6">Club / Slug</th>
-                  <th class="py-3.5 px-4">Zona / Moneda</th>
-                  <th class="py-3.5 px-4 text-center">Pistas</th>
-                  <th class="py-3.5 px-4 text-center">Miembros</th>
-                  <th class="py-3.5 px-4 text-center">Estado / Pago</th>
-                  <th class="py-3.5 px-6 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                @for (c of clubs(); track c.id) {
-                  <tr class="hover:bg-slate-50/70 transition-colors">
-                    <td class="py-4 px-6">
-                      <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center font-serif italic text-xs text-[#0056FB]">
-                          {{ c.name.charAt(0) }}
-                        </div>
-                        <div>
-                          <div class="font-semibold text-slate-900 text-sm">{{ c.name }}</div>
-                          <div class="font-mono text-[11px] text-[#0056FB]">/c/{{ c.slug }}</div>
-                        </div>
-                      </div>
-                    </td>
-
-                    <td class="py-4 px-4 font-mono text-[11px] text-slate-600">
-                      <div>{{ c.timezone }}</div>
-                      <div class="text-slate-400 text-[10px]">{{ c.currency }}</div>
-                    </td>
-
-                    <td class="py-4 px-4 text-center">
-                      <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-slate-100 font-mono text-slate-700 font-medium">
-                        {{ c.courts_count }}
-                      </span>
-                    </td>
-
-                    <td class="py-4 px-4 text-center">
-                      <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-slate-100 font-mono text-slate-700 font-medium">
-                        {{ c.members_count }}
-                      </span>
-                    </td>
-
-                    <td class="py-4 px-4 text-center">
-                      @if (isClubOnline(c)) {
-                        <button
-                          type="button"
-                          (click)="togglePower(c)"
-                          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 hover:border-emerald-400 transition-all shadow-2xs group cursor-pointer"
-                          title="Club prendido (al día con el pago). Haz clic para apagar si no paga"
-                        >
-                          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                          <span>Prendido (Al día)</span>
-                          <span class="text-[10px] text-emerald-600 group-hover:text-emerald-950 font-normal ml-0.5">⏸️ Apagar</span>
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          (click)="togglePower(c)"
-                          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-mono font-semibold bg-rose-50 text-rose-800 border border-rose-300 hover:bg-rose-100 hover:border-rose-400 transition-all shadow-2xs group cursor-pointer"
-                          title="Club apagado por falta de pago (oculto en web y sin reservas). Haz clic para prender al recibir pago"
-                        >
-                          <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                          <span>Apagado (Sin Pago)</span>
-                          <span class="text-[10px] text-rose-600 group-hover:text-rose-950 font-normal ml-0.5">⚡ Prender</span>
-                        </button>
-                      }
-                    </td>
-
-                    <td class="py-4 px-6 text-right">
-                      <div class="flex items-center justify-end gap-2">
-                        <a
-                          [routerLink]="['/c', c.slug]"
-                          target="_blank"
-                          class="p-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors"
-                          title="Abrir reserva pública"
-                        >
-                          👁
-                        </a>
-                        <button
-                          type="button"
-                          (click)="openMemberModal(c)"
-                          class="p-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors"
-                          title="Gestionar Administradores / Staff"
-                        >
-                          👥
-                        </button>
-                        <button
-                          type="button"
-                          (click)="openEditModal(c)"
-                          class="px-3 py-1.5 rounded-lg bg-[#0056FB]/10 hover:bg-[#0056FB]/20 border border-[#0056FB]/20 text-[#0056FB] font-mono text-[11px] font-medium transition-colors"
-                        >
-                          Editar
-                        </button>
-                        <button
-                          type="button"
-                          (click)="openDeleteModal(c)"
-                          class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 hover:text-rose-900 transition-colors"
-                          title="Eliminar Club"
-                        >
-                          🗑
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="7" class="py-12 text-center text-slate-400 font-mono text-xs">
-                      No se encontraron clubes registrados con los criterios seleccionados.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+          <div class="k-field">
+            <label class="k-label" for="mb-nombre">Nombre (si es una cuenta nueva)</label>
+            <input id="mb-nombre" name="mbNombre" class="k-input" type="text" autocomplete="off" [(ngModel)]="memberForm.fullName" />
           </div>
+          <div class="k-field">
+            <label class="k-label" for="mb-clave">Contraseña (opcional)</label>
+            <input id="mb-clave" name="mbClave" class="k-input" type="text" autocomplete="off" [(ngModel)]="memberForm.password" />
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="mb-rol">Rol</label>
+            <select id="mb-rol" name="mbRol" class="k-input" [(ngModel)]="memberForm.role">
+              <option value="admin">Administrador</option>
+              <option value="staff">Recepcionista</option>
+              <option value="owner">Dueño</option>
+            </select>
+          </div>
+        </form>
+        <div footer class="flex justify-end gap-2">
+          <button type="button" class="k-btn k-btn--secondary" (click)="managingMemberClub.set(null)">Cerrar</button>
+          <button type="submit" form="asignar-miembro" class="k-btn k-btn--primary" [disabled]="isSubmitting() || !memberForm.email.trim()"><k-icon name="check" /> {{ isSubmitting() ? 'Asignando…' : 'Asignar' }}</button>
         </div>
-      </main>
+      </k-drawer>
+    }
 
-      <!-- ============================================================= -->
-      <!-- MODAL: CREAR CLUB                                             -->
-      <!-- ============================================================= -->
-      @if (showCreateModal()) {
-        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="w-full max-w-xl p-7 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-6 animate-in fade-in zoom-in-95 font-sans text-slate-900 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <span class="text-[10px] uppercase tracking-[0.2em] text-[#0056FB] font-mono font-semibold block">Alta de Tenant</span>
-                <h3 class="font-serif italic text-2xl text-slate-900">Crear Nuevo Club Deportivo</h3>
-              </div>
-              <button
-                type="button"
-                (click)="showCreateModal.set(false)"
-                class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 hover:border-slate-400 transition-colors text-sm"
-              >
-                ✕
-              </button>
-            </div>
+    <!-- Suspender -->
+    @if (suspendingClub(); as club) {
+      <k-modal title="¿Suspender {{ club.name }}?" icon="circle-slash" tone="apartada" (closed)="suspendingClub.set(null)">
+        Su portal deja de recibir reservas y su equipo no podrá entrar al panel. Las reservas ya hechas se conservan. Puedes activarlo cuando quieras.
+        <button actions type="button" class="k-btn k-btn--secondary" (click)="suspendingClub.set(null)">Volver</button>
+        <button actions type="button" class="k-btn k-btn--danger" (click)="confirmSuspend()"><k-icon name="circle-slash" /> Sí, suspender</button>
+      </k-modal>
+    }
 
-            <form (ngSubmit)="submitCreateClub()" class="space-y-4">
-              @if (modalError()) {
-                <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between font-mono animate-in fade-in">
-                  <div class="flex items-center gap-2">
-                    <span class="text-rose-500 font-bold">⚠️</span>
-                    <span>{{ modalError() }}</span>
-                  </div>
-                  <button type="button" (click)="modalError.set(null)" class="text-rose-500 hover:text-rose-900 font-bold">✕</button>
-                </div>
-              }
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Nombre del Club *</label>
-                  <input
-                    type="text"
-                    required
-                    [(ngModel)]="createForm.name"
-                    (input)="onNameChange()"
-                    name="name"
-                    placeholder="Ej: Club Raqueta Real"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Slug URL (/c/...) *</label>
-                  <input
-                    type="text"
-                    required
-                    [(ngModel)]="createForm.slug"
-                    name="slug"
-                    placeholder="raqueta-real"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Zona Horaria</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="createForm.timezone"
-                    name="timezone"
-                    placeholder="America/Bogota"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Moneda</label>
-                  <select
-                    [(ngModel)]="createForm.currency"
-                    name="currency"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors font-mono"
-                  >
-                    <option value="COP">COP (Pesos Colombianos)</option>
-                    <option value="USD">USD (Dólares)</option>
-                    <option value="EUR">EUR (Euros)</option>
-                    <option value="MXN">MXN (Pesos Mexicanos)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Teléfono / WhatsApp</label>
-                  <input
-                    type="tel"
-                    [(ngModel)]="createForm.phone"
-                    name="phone"
-                    placeholder="+57 300 123 4567"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Correo de Contacto</label>
-                  <input
-                    type="email"
-                    [(ngModel)]="createForm.email"
-                    name="email"
-                    placeholder="contacto@club.com"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Dirección Física</label>
-                <input
-                  type="text"
-                  [(ngModel)]="createForm.address"
-                  name="address"
-                  placeholder="Calle 100 # 15-20, Bogotá"
-                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                />
-              </div>
-
-              <div class="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-3">
-                <div class="flex items-center justify-between">
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-[#0056FB] font-semibold">
-                    Asignar Administrador Inicial (Opcional)
-                  </label>
-                  <span class="text-[10px] font-mono text-slate-400">Acceso a /auth/login</span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-[10px] font-mono uppercase text-slate-500 mb-1">Correo Electrónico</label>
-                    <input
-                      type="email"
-                      [(ngModel)]="createForm.admin_user_email"
-                      name="admin_user_email"
-                      placeholder="ej: admin@miclub.com"
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-blue-200 text-slate-900 placeholder-slate-400 text-sm font-mono focus:outline-none focus:border-[#0056FB] transition-colors"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-[10px] font-mono uppercase text-slate-500 mb-1">Contraseña Inicial</label>
-                    <input
-                      type="password"
-                      [(ngModel)]="createForm.admin_user_password"
-                      name="admin_user_password"
-                      placeholder="Admin123! (por defecto)"
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-blue-200 text-slate-900 placeholder-slate-400 text-sm font-mono focus:outline-none focus:border-[#0056FB] transition-colors"
-                    />
-                  </div>
-                </div>
-
-                <p class="text-[11px] text-slate-500 font-sans leading-relaxed">
-                  💡 Si el usuario es nuevo, se creará automáticamente con esta contraseña (o <strong>Admin123!</strong> si se deja en blanco) para entrar por <strong>/auth/login</strong>. Si ya existe en la plataforma, mantendrá su contraseña previa y se le vinculará como administrador de este club.
-                </p>
-              </div>
-
-              <div class="flex items-center gap-3 pt-3">
-                <button
-                  type="button"
-                  (click)="showCreateModal.set(false)"
-                  class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-mono uppercase tracking-wider hover:bg-slate-100 transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  [disabled]="isSubmitting() || !createForm.name || !createForm.slug"
-                  class="flex-1 py-3 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] disabled:opacity-40 text-white font-medium text-xs font-mono uppercase tracking-wider transition-all duration-300 shadow-md"
-                >
-                  {{ isSubmitting() ? 'Creando Club...' : 'Crear Club Tenant' }}
-                </button>
-              </div>
-            </form>
-          </div>
+    <!-- Eliminar -->
+    @if (deletingClub(); as club) {
+      <k-modal title="¿Eliminar {{ club.name }}?" icon="trash" tone="danger" (closed)="deletingClub.set(null)">
+        @if (hardDelete) {
+          Se borran el club, sus canchas, sus reservas y el acceso de sus {{ club.members_count }} miembros. <b>No se puede deshacer.</b>
+        } @else {
+          El club deja de verse, se cancelan sus reservas activas y se desactivan sus canchas y su equipo.
+        }
+        Si solo quieres pausarlo, suspéndelo.
+        @if (modalError(); as msg) { <p class="k-alert k-alert--danger mb-0 mt-3" role="alert"><k-icon name="circle-alert" /> <span>{{ msg }}</span></p> }
+        <label class="mt-3 flex min-h-10 lg:min-h-11 items-center gap-3 text-left text-body text-ink">
+          <input class="size-5 accent-brand-600" type="checkbox" name="borrarTodo" [(ngModel)]="hardDelete" /> Borrar todo definitivamente
+        </label>
+        <div class="k-field mt-2 text-left">
+          <label class="k-label" for="el-confirma">Escribe <b>{{ club.name }}</b> para confirmar</label>
+          <input id="el-confirma" name="elConfirma" class="k-input" type="text" autocomplete="off" [(ngModel)]="deleteConfirmText" />
         </div>
-      }
-
-      <!-- ============================================================= -->
-      <!-- MODAL: EDITAR CLUB                                            -->
-      <!-- ============================================================= -->
-      @if (editingClub()) {
-        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="w-full max-w-lg p-7 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-6 animate-in fade-in zoom-in-95 font-sans text-slate-900">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <span class="text-[10px] uppercase tracking-[0.2em] text-slate-500 font-mono block">Editar Tenant</span>
-                <h3 class="font-serif italic text-2xl text-slate-900">{{ editingClub()?.name }}</h3>
-              </div>
-              <button
-                type="button"
-                (click)="editingClub.set(null)"
-                class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 hover:border-slate-400 transition-colors text-sm"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form (ngSubmit)="submitEditClub()" class="space-y-4">
-              @if (modalError()) {
-                <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between font-mono animate-in fade-in">
-                  <div class="flex items-center gap-2">
-                    <span class="text-rose-500 font-bold">⚠️</span>
-                    <span>{{ modalError() }}</span>
-                  </div>
-                  <button type="button" (click)="modalError.set(null)" class="text-rose-500 hover:text-rose-900 font-bold">✕</button>
-                </div>
-              }
-
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Nombre</label>
-                  <input
-                    type="text"
-                    required
-                    [(ngModel)]="editForm.name"
-                    name="editName"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Slug URL</label>
-                  <input
-                    type="text"
-                    required
-                    [(ngModel)]="editForm.slug"
-                    name="editSlug"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Estado Suscripción</label>
-                  <select
-                    [(ngModel)]="editForm.subscription_status"
-                    name="editSub"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  >
-                    <option value="active">Activo (Active)</option>
-                    <option value="trial">En Prueba (Trial)</option>
-                    <option value="suspended">Suspendido</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Zona Horaria</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="editForm.timezone"
-                    name="editTimezone"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Teléfono</label>
-                  <input
-                    type="tel"
-                    [(ngModel)]="editForm.phone"
-                    name="editPhone"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Correo</label>
-                  <input
-                    type="email"
-                    [(ngModel)]="editForm.email"
-                    name="editEmail"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Dirección</label>
-                <input
-                  type="text"
-                  [(ngModel)]="editForm.address"
-                  name="editAddress"
-                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                />
-              </div>
-
-              <div class="flex items-center gap-3 pt-2">
-                <input
-                  type="checkbox"
-                  id="editPublished"
-                  [(ngModel)]="editForm.is_published"
-                  name="editPublished"
-                  class="w-4 h-4 rounded text-[#0056FB] focus:ring-[#0056FB]"
-                />
-                <label for="editPublished" class="text-xs font-mono text-slate-700">
-                  Visible en catálogo público y reservas abiertas
-                </label>
-              </div>
-
-              <div class="flex items-center gap-3 pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  (click)="editingClub.set(null)"
-                  class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-mono uppercase tracking-wider hover:bg-slate-100 transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  [disabled]="isSubmitting()"
-                  class="flex-1 py-3 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] text-white font-medium text-xs font-mono uppercase tracking-wider transition-all duration-300 shadow-md"
-                >
-                  {{ isSubmitting() ? 'Guardando...' : 'Guardar Cambios' }}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      }
-
-      <!-- ============================================================= -->
-      <!-- MODAL: ASIGNAR ADMINISTRADOR / STAFF                          -->
-      <!-- ============================================================= -->
-      @if (managingMemberClub()) {
-        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="w-full max-w-md p-7 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-6 animate-in fade-in zoom-in-95 font-sans text-slate-900">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <span class="text-[10px] uppercase tracking-[0.2em] text-[#0056FB] font-mono font-semibold block">Membresías & Roles</span>
-                <h3 class="font-serif italic text-2xl text-slate-900">{{ managingMemberClub()?.name }}</h3>
-              </div>
-              <button
-                type="button"
-                (click)="managingMemberClub.set(null)"
-                class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 hover:border-slate-400 transition-colors text-sm"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form (ngSubmit)="submitAssignMember()" class="space-y-4">
-              @if (modalError()) {
-                <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between font-mono animate-in fade-in">
-                  <div class="flex items-center gap-2">
-                    <span class="text-rose-500 font-bold">⚠️</span>
-                    <span>{{ modalError() }}</span>
-                  </div>
-                  <button type="button" (click)="modalError.set(null)" class="text-rose-500 hover:text-rose-900 font-bold">✕</button>
-                </div>
-              }
-
-              <div>
-                <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Correo del Usuario *</label>
-                <input
-                  type="email"
-                  required
-                  [(ngModel)]="memberForm.email"
-                  name="memberEmail"
-                  placeholder="ej: staff@canchariane.com"
-                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                />
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">Rol en este Club</label>
-                  <select
-                    [(ngModel)]="memberForm.role"
-                    name="memberRole"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors font-mono"
-                  >
-                    <option value="admin">Administrador (Control total del club)</option>
-                    <option value="staff">Staff / Recepcionista (Operación diaria)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
-                    Contraseña Inicial (Si es nuevo)
-                  </label>
-                  <input
-                    type="password"
-                    [(ngModel)]="memberForm.password"
-                    name="memberPassword"
-                    placeholder="Admin123! o Staff123!"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#0056FB] transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 font-sans">
-                💡 Si el usuario no existe aún en la plataforma, se creará su cuenta automáticamente con esta contraseña para ingresar por <strong>/auth/login</strong>.
-              </div>
-
-              <div class="flex items-center gap-3 pt-3">
-                <button
-                  type="button"
-                  (click)="managingMemberClub.set(null)"
-                  class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-mono uppercase tracking-wider hover:bg-slate-100 transition-colors"
-                >
-                  Cerrar
-                </button>
-                <button
-                  type="submit"
-                  [disabled]="isSubmitting() || !memberForm.email"
-                  class="flex-1 py-3 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] disabled:opacity-40 text-white font-medium text-xs font-mono uppercase tracking-wider transition-all duration-300 shadow-md"
-                >
-                  {{ isSubmitting() ? 'Asignando...' : 'Asignar Membresía' }}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      }
-
-      <!-- ============================================================= -->
-      <!-- MODAL: ELIMINAR CLUB                                          -->
-      <!-- ============================================================= -->
-      @if (deletingClub(); as clubToDelete) {
-        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="w-full max-w-md p-7 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-6 animate-in fade-in zoom-in-95 font-sans text-slate-900">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 text-lg">
-                  🗑️
-                </div>
-                <div>
-                  <span class="text-[10px] uppercase tracking-[0.2em] text-rose-600 font-mono font-semibold block">Zona Peligrosa</span>
-                  <h3 class="font-serif italic text-xl text-slate-900">Eliminar Club Deportivo</h3>
-                </div>
-              </div>
-              <button
-                type="button"
-                (click)="deletingClub.set(null)"
-                class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 transition-colors text-sm"
-              >
-                ✕
-              </button>
-            </div>
-
-            @if (modalError()) {
-              <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between font-mono animate-in fade-in">
-                <span>{{ modalError() }}</span>
-                <button type="button" (click)="modalError.set(null)" class="text-rose-500 hover:text-rose-900 font-bold">✕</button>
-              </div>
-            }
-
-            <div class="space-y-3 text-xs text-slate-600">
-              <p>
-                ¿Estás seguro de que deseas eliminar el club <strong class="text-slate-900">{{ clubToDelete.name }}</strong> (<code>/c/{{ clubToDelete.slug }}</code>)?
-              </p>
-              <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-amber-900 space-y-1.5">
-                <div class="font-semibold flex items-center gap-1.5">
-                  <span>⚠️</span>
-                  <span>Consecuencias inmediatas:</span>
-                </div>
-                <ul class="list-disc list-inside space-y-0.5 text-[11px] text-amber-800">
-                  <li>El club dejará de aparecer en el directorio público y el mapa.</li>
-                  <li>Las canchas y reservas quedarán canceladas/inactivas.</li>
-                  <li>Los administradores y staff del club perderán el acceso a la sede.</li>
-                </ul>
-              </div>
-
-              <!-- Hard Delete Checkbox -->
-              <label class="flex items-start gap-2.5 pt-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  [(ngModel)]="hardDelete"
-                  name="hardDeleteCheck"
-                  class="mt-0.5 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
-                />
-                <span class="text-[11px] text-slate-600">
-                  <strong>Eliminación permanente total:</strong> Borrar registros de la base de datos definitivamente (Hard delete).
-                </span>
-              </label>
-            </div>
-
-            <div class="flex items-center gap-3 pt-2">
-              <button
-                type="button"
-                (click)="deletingClub.set(null)"
-                class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-mono uppercase tracking-wider hover:bg-slate-100 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                (click)="confirmDeleteClub()"
-                [disabled]="isSubmitting()"
-                class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white font-medium text-xs font-mono uppercase tracking-wider transition-all duration-300 shadow-md flex items-center justify-center gap-2"
-              >
-                @if (isSubmitting()) {
-                  <span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                  <span>Eliminando...</span>
-                } @else {
-                  <span>Confirmar Eliminación</span>
-                }
-              </button>
-            </div>
-          </div>
-        </div>
-      }
-    </div>
-  `
+        <button actions type="button" class="k-btn k-btn--secondary" (click)="deletingClub.set(null)">Volver</button>
+        <button actions type="button" class="k-btn k-btn--danger" [disabled]="isSubmitting() || deleteConfirmText.trim() !== club.name" (click)="confirmDeleteClub()"><k-icon name="trash" /> {{ isSubmitting() ? 'Eliminando…' : 'Eliminar club' }}</button>
+      </k-modal>
+    }
+  
+`
 })
 export class SuperadminDashboardComponent implements OnInit {
   readonly authStore = inject(AuthStore);
@@ -840,7 +413,35 @@ export class SuperadminDashboardComponent implements OnInit {
   readonly isSubmitting = signal<boolean>(false);
   readonly modalError = signal<string | null>(null);
 
+  readonly initials = initials;
+  readonly openMenuId = signal<string | null>(null);
+  readonly suspendingClub = signal<SuperadminClub | null>(null);
+  deleteConfirmText = '';
   hardDelete = false;
+
+  readonly statusFilters = [
+    { key: 'all', label: 'Todos' },
+    { key: 'active', label: 'Activos' },
+    { key: 'suspended', label: 'Suspendidos' },
+    { key: 'trial', label: 'En prueba' }
+  ];
+
+  /** Clubes que no reciben reservas hoy. */
+  inactiveCount(): number {
+    const st = this.stats();
+    return st ? Math.max(0, st.total_clubs - st.active_clubs) : 0;
+  }
+
+  setStatus(status: string): void {
+    this.selectedStatus = status;
+    this.loadClubs();
+  }
+
+  confirmSuspend(): void {
+    const club = this.suspendingClub();
+    this.suspendingClub.set(null);
+    if (club) this.togglePower(club);
+  }
 
   searchQuery = '';
   selectedStatus = 'all';
@@ -1055,8 +656,8 @@ export class SuperadminDashboardComponent implements OnInit {
         const isNowOn = this.isClubOnline(updated);
         this.feedbackMessage.set(
           isNowOn
-            ? `🟢 Club '${club.name}' encendido exitosamente (activo y visible en la página pública).`
-            : `🔴 Club '${club.name}' apagado (suspendido por falta de pago, oculto del directorio y reservas).`
+            ? `Activamos ${club.name}: ya aparece en el directorio y recibe reservas.`
+            : `Suspendimos ${club.name}: no aparece en el directorio ni recibe reservas.`
         );
         this.loadClubs();
         this.loadStats();
@@ -1113,22 +714,10 @@ export class SuperadminDashboardComponent implements OnInit {
       });
   }
 
-  getSubscriptionBadgeClass(status: string): string {
-    switch (status) {
-      case 'active':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'trial':
-        return 'bg-blue-50 text-[#0056FB] border-blue-200';
-      case 'suspended':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
-      default:
-        return 'bg-slate-100 text-slate-700 border-slate-200';
-    }
-  }
-
   openDeleteModal(club: SuperadminClub): void {
     this.modalError.set(null);
     this.hardDelete = false;
+    this.deleteConfirmText = '';
     this.deletingClub.set(club);
   }
 

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kancha · Logo, símbolo e icono de app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cond{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase}
+.wm{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+</style>
+</helmet>
+<div style="width:1440px;height:1320px;box-sizing:border-box;padding:64px;background:#F5F7FA;font-family:Barlow,sans-serif;color:#0D1B2E;display:flex;flex-direction:column;gap:36px">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <p style="margin:0;font-size:15px;font-weight:600;color:#1E4FE0">Punto 2 · Identidad Kancha</p>
+      <h1 class="cond" style="margin:0;font-size:56px;font-weight:800;line-height:1">Logo, símbolo e icono</h1>
+    </div>
+    <p style="margin:0;font-size:16px;line-height:1.5;color:#4A5565;max-width:560px">La K en cursiva, atravesada por la línea de medio campo. Azul Kancha #1E4FE0, celeste #96C8DB y tinta #0D1B2E. En fondo azul el símbolo se invierte: cuadro celeste y K azul.</p>
+  </div>
+
+  <section style="display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:18px;font-weight:700">Logo completo</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+      <sc-for list="{{full}}" as="f" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="height:200px;border-radius:16px;background:{{f.bg}};border:1px solid {{f.border}};display:flex;align-items:center;justify-content:center;gap:16px">
+            <svg width="72" height="72" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="{{f.mbg}}"/><path d="M4 24h40" stroke="{{f.line}}" stroke-opacity=".35" stroke-width="1.5"/><path d="M14 10h7l-4 28h-7z" fill="{{f.k}}"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="{{f.k}}" stroke-width="6.5"/></svg>
+            <span class="wm" style="font-size:64px;color:{{f.text}}">Kancha</span>
+          </div>
+          <span style="font-size:15px;color:#4A5565">{{f.label}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px">
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:18px;font-weight:700">Símbolo · fondo claro y oscuro</h2>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+        <div style="height:180px;border-radius:16px;background:#FFFFFF;border:1px solid #DDE3EC;display:flex;align-items:center;justify-content:center;gap:24px">
+          <sc-for list="{{sizes}}" as="s" hint-placeholder-count="4">
+            <svg width="{{s}}" height="{{s}}" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#1E4FE0"/><path d="M4 24h40" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/><path d="M14 10h7l-4 28h-7z" fill="#96C8DB"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#96C8DB" stroke-width="6.5"/></svg>
+          </sc-for>
+        </div>
+        <div style="height:180px;border-radius:16px;background:#0D1B2E;display:flex;align-items:center;justify-content:center;gap:24px">
+          <sc-for list="{{sizes}}" as="s" hint-placeholder-count="4">
+            <svg width="{{s}}" height="{{s}}" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#1E4FE0"/><path d="M4 24h40" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/><path d="M14 10h7l-4 28h-7z" fill="#96C8DB"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#96C8DB" stroke-width="6.5"/></svg>
+          </sc-for>
+        </div>
+      </div>
+      <span style="font-size:15px;color:#4A5565">96, 48, 32 y 20 px. Por debajo de 20 px se usa el favicon simplificado, sin la línea de medio campo.</span>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:18px;font-weight:700">Una sola tinta</h2>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+        <div style="height:180px;border-radius:16px;background:#FFFFFF;border:1px solid #DDE3EC;display:flex;align-items:center;justify-content:center;gap:12px">
+          <svg width="56" height="56" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#0D1B2E"/><path d="M14 10h7l-4 28h-7z" fill="#FFFFFF"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#FFFFFF" stroke-width="6.5"/></svg>
+          <span class="wm" style="font-size:48px;color:#0D1B2E">Kancha</span>
+        </div>
+        <div style="height:180px;border-radius:16px;background:#1E4FE0;display:flex;align-items:center;justify-content:center;gap:12px">
+          <svg width="56" height="56" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#FFFFFF"/><path d="M14 10h7l-4 28h-7z" fill="#1E4FE0"/><path d="M37 10 20 24.5M22.5 22.5 33 38" fill="none" stroke="#1E4FE0" stroke-width="6.5"/></svg>
+          <span class="wm" style="font-size:48px;color:#FFFFFF">Kancha</span>
+        </div>
+      </div>
+      <span style="font-size:15px;color:#4A5565">Para sellos, facturas, camisetas o impresión a un color.</span>
+    </section>
+  </div>
+
+  <section style="display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:18px;font-weight:700">Icono de app y favicon</h2>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+      <div style="height:240px;border-radius:16px;background:#E8ECF2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+        <svg width="132" height="132" viewBox="0 0 48 48" role="img" aria-label="Icono de app en iPhone"><rect width="48" height="48" rx="10.8" fill="#1E4FE0"/><path d="M0 24h48" stroke="#fff" stroke-opacity=".3" stroke-width="1.2"/><path d="M15 11h6.4l-3.7 26h-6.4z" fill="#96C8DB"/><path d="M35.5 11 20 24.2M22.3 22.4 32 37" fill="none" stroke="#96C8DB" stroke-width="6"/></svg>
+        <span style="font-size:15px;color:#4A5565">iPhone · fondo claro</span>
+      </div>
+      <div style="height:240px;border-radius:16px;background:#0D1B2E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+        <svg width="132" height="132" viewBox="0 0 48 48" role="img" aria-label="Icono de app en modo oscuro"><rect width="48" height="48" rx="10.8" fill="#16243A"/><path d="M0 24h48" stroke="#96C8DB" stroke-opacity=".3" stroke-width="1.2"/><path d="M15 11h6.4l-3.7 26h-6.4z" fill="#96C8DB"/><path d="M35.5 11 20 24.2M22.3 22.4 32 37" fill="none" stroke="#96C8DB" stroke-width="6"/></svg>
+        <span style="font-size:15px;color:#C9D2DE">Modo oscuro</span>
+      </div>
+      <div style="height:240px;border-radius:16px;background:#E8ECF2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+        <svg width="132" height="132" viewBox="0 0 48 48" role="img" aria-label="Icono de app en Android"><circle cx="24" cy="24" r="24" fill="#1E4FE0"/><path d="M0 24h48" stroke="#fff" stroke-opacity=".3" stroke-width="1.2"/><path d="M16 13h5.8l-3.4 22h-5.8z" fill="#96C8DB"/><path d="M33.5 13 20 24.2M22 22.6 30.5 35" fill="none" stroke="#96C8DB" stroke-width="5.4"/></svg>
+        <span style="font-size:15px;color:#4A5565">Android · zona segura circular</span>
+      </div>
+      <div style="height:240px;border-radius:16px;background:#FFFFFF;border:1px solid #DDE3EC;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px">
+        <div style="display:flex;align-items:flex-end;gap:20px">
+          <svg width="64" height="64" viewBox="0 0 16 16" role="img" aria-label="Favicon ampliado"><rect width="16" height="16" rx="3.5" fill="#1E4FE0"/><path d="M4.5 3h2.4l-1.4 10H3.1z" fill="#96C8DB"/><path d="M12.6 3 6.6 8.2M7.5 7.4 11.4 13" fill="none" stroke="#96C8DB" stroke-width="2.3"/></svg>
+          <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3.5" fill="#1E4FE0"/><path d="M4.5 3h2.4l-1.4 10H3.1z" fill="#96C8DB"/><path d="M12.6 3 6.6 8.2M7.5 7.4 11.4 13" fill="none" stroke="#96C8DB" stroke-width="2.3"/></svg>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3.5" fill="#1E4FE0"/><path d="M4.5 3h2.4l-1.4 10H3.1z" fill="#96C8DB"/><path d="M12.6 3 6.6 8.2M7.5 7.4 11.4 13" fill="none" stroke="#96C8DB" stroke-width="2.3"/></svg>
+        </div>
+        <span style="font-size:15px;color:#4A5565">Favicon simplificado · 64, 32 y 16 px</span>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+    <div style="padding:20px;border-radius:16px;background:#FFFFFF;border:1px solid #DDE3EC;display:flex;flex-direction:column;gap:6px">
+      <h3 style="margin:0;font-size:16px;font-weight:700">Espacio de protección</h3>
+      <span style="font-size:15px;line-height:1.5;color:#4A5565">Deja libre alrededor del logo la mitad de la altura del símbolo. Nada de texto ni bordes dentro de ese margen.</span>
+    </div>
+    <div style="padding:20px;border-radius:16px;background:#FFFFFF;border:1px solid #DDE3EC;display:flex;flex-direction:column;gap:6px">
+      <h3 style="margin:0;font-size:16px;font-weight:700">Tamaño mínimo</h3>
+      <span style="font-size:15px;line-height:1.5;color:#4A5565">Logo completo: 96 px de ancho en pantalla o 25 mm impreso. Símbolo solo: 20 px; por debajo, favicon.</span>
+    </div>
+    <div style="padding:20px;border-radius:16px;background:#FFFFFF;border:1px solid #DDE3EC;display:flex;flex-direction:column;gap:6px">
+      <h3 style="margin:0;font-size:16px;font-weight:700">No hacer</h3>
+      <span style="font-size:15px;line-height:1.5;color:#4A5565">No enderezar la K, no cambiar sus colores por otros fuera de la paleta, no ponerle sombras ni degradados, no deformarlo.</span>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      full: [
+        { label: 'Fondo claro', bg: '#FFFFFF', border: '#DDE3EC', mbg: '#1E4FE0', k: '#96C8DB', line: '#FFFFFF', text: '#1E4FE0' },
+        { label: 'Fondo oscuro', bg: '#0D1B2E', border: '#0D1B2E', mbg: '#1E4FE0', k: '#96C8DB', line: '#FFFFFF', text: '#FFFFFF' },
+        { label: 'Fondo azul de marca', bg: '#1E4FE0', border: '#1E4FE0', mbg: '#96C8DB', k: '#1E4FE0', line: '#1E4FE0', text: '#FFFFFF' }
+      ],
+      sizes: [96, 48, 32, 20]
+    };
+  }
+}
+</script>
+</body>
+</html>

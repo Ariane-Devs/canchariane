@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 import asyncpg
 import uuid6
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -41,6 +41,13 @@ from app.application.dto.admin import (
     DailyStoreSaleResponse,
 )
 from app.application.dto.auth import UserContext
+from app.infrastructure.storage.logo_storage import (
+    MAX_LOGO_BYTES,
+    LogoError,
+    LogoStorage,
+    LogoStorageNotConfigured,
+    get_logo_storage,
+)
 from app.application.dto.reports import (
     ClubOccupancyResponse,
     ClubRevenueResponse,
@@ -82,6 +89,7 @@ async def get_club_dashboard(
     return {
         "club_id": str(club_id),
         "club_name": club.name,
+        "logo_url": club.logo_url,
         "slug": club.slug,
         "is_published": club.is_published,
         "phone": club.phone,
@@ -120,8 +128,41 @@ async def get_club_settings(
         city=s.get("city", "Pereira"),
         address=club.address,
         phone=club.phone,
+        name=club.name,
+        logo_url=club.logo_url,
         announcement=s.get("announcement"),
     )
+
+
+@router.post("/{club_id}/logo")
+async def upload_club_logo(
+    file: Annotated[UploadFile, File(description="Logo en PNG, JPG o WebP (máximo 2 MB)")],
+    auth_context: Annotated[tuple[UUID, UserContext], Depends(require_club_role("admin"))],
+    storage: Annotated[LogoStorage, Depends(get_logo_storage)],
+    db: Annotated[AsyncSession, Depends(get_db)] = None,
+) -> dict[str, str]:
+    """Sube el logo del club a S3 y lo deja como logo actual."""
+    club_id, _ = auth_context
+    club = await db.get(ClubModel, club_id)
+    if not club:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Club no encontrado")
+
+    content = await file.read(MAX_LOGO_BYTES + 1)
+    try:
+        url = await storage.save(club_id, content)
+    except LogoStorageNotConfigured as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    except LogoError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except Exception as exc:  # fallo de S3 o de red
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="No pudimos guardar el logo. Intenta de nuevo en un momento.",
+        ) from exc
+
+    club.logo_url = url
+    await db.commit()
+    return {"logo_url": url}
 
 
 @router.patch("/{club_id}/settings", response_model=ClubSettingsResponse)
@@ -173,6 +214,20 @@ async def update_club_settings(
         club.address = data.address
     if data.phone is not None:
         club.phone = data.phone
+    if data.name is not None:
+        name = data.name.strip()
+        if len(name) < 2 or len(name) > 120:
+            raise HTTPException(status_code=400, detail="El nombre del club debe tener entre 2 y 120 caracteres")
+        club.name = name
+    if data.logo_url is not None:
+        logo = data.logo_url.strip()
+        if logo and not (
+            logo.startswith("https://") or logo.startswith("http://") or logo.startswith("/api/v1/logos/")
+        ):
+            raise HTTPException(status_code=400, detail="El logo debe ser un enlace que empiece por https://")
+        if len(logo) > 500:
+            raise HTTPException(status_code=400, detail="El enlace del logo es demasiado largo (máximo 500 caracteres)")
+        club.logo_url = logo or None
     if data.announcement is not None:
         s["announcement"] = data.announcement.model_dump()
 
@@ -192,6 +247,8 @@ async def update_club_settings(
         city=s.get("city", "Pereira"),
         address=club.address,
         phone=club.phone,
+        name=club.name,
+        logo_url=club.logo_url,
         announcement=s.get("announcement"),
     )
 
@@ -1690,7 +1747,7 @@ async def delete_club_staff(
     if not membership or membership.club_id != club_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Miembro no encontrado")
 
-    if membership.user_id == user_ctx.user_id:
+    if membership.user_id == user_ctx.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No puedes remover tu propia membresía de administrador",

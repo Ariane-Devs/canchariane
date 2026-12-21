@@ -5,122 +5,59 @@ import {
   inject,
   signal
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../../core/services/auth.service';
 import { AuthStore } from '../../../../core/state/auth.store';
 
+import { KIconComponent } from '../../../../shared/ui/k-icon.component';
+import { KLogoComponent } from '../../../../shared/ui/k-logo.component';
+
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule, RouterLink, KIconComponent, KLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-screen bg-white text-slate-900 flex items-center justify-center p-4 selection:bg-[#0056FB] selection:text-white relative overflow-hidden font-sans">
-      <!-- Clean Luminous Ambient Glow -->
-      <div class="ambient-lighting"></div>
-
-      <div class="w-full max-w-md space-y-6 p-7 sm:p-9 rounded-3xl bg-white border border-slate-200/90 shadow-[0_20px_50px_rgba(15,23,42,0.06)] relative z-10">
-        <!-- Club Branding Header -->
-        <div class="text-center space-y-2.5">
-          <img src="logo-mark.svg" alt="Canchariane" class="w-14 h-14 rounded-2xl mx-auto shadow-md" />
-
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50/70 border border-blue-200 text-[#0056FB] text-[10px] font-mono tracking-wider uppercase">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#0056FB]"></span>
-            <span>Acceso Personal & Administración de Sede</span>
-          </div>
-
-          <h1 class="text-2xl sm:text-3xl font-serif italic text-slate-900 tracking-tight">
-            Acceso a Club Deportivo
-          </h1>
-
-          <p class="text-xs text-slate-500 font-sans leading-relaxed">
-            Ingreso para dueños del club, administradores y recepcionistas
-          </p>
-
-          @if (clubSlug()) {
-            <div class="mt-2 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-mono">
-              <span class="text-slate-400">Sede:</span>
-              <strong class="text-slate-900">/c/{{ clubSlug() }}</strong>
-            </div>
-          }
+    <div class="min-h-screen bg-surface text-ink">
+      <header class="bg-brand-600 px-4 py-5 text-on-brand">
+        <div class="mx-auto w-full max-w-md">
+          <a routerLink="/" aria-label="Kancha, ir al directorio" class="inline-flex rounded-md"><k-logo [inverted]="true" /></a>
+          <p class="m-0 mt-2 text-body text-on-brand-muted">Panel de clubes</p>
         </div>
+      </header>
 
-        <!-- Error Banner -->
-        @if (errorMessage()) {
-          <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-mono flex items-start gap-2.5 animate-in fade-in">
-            <span class="text-rose-500 font-bold shrink-0">⚠️</span>
-            <span class="flex-1 leading-relaxed">{{ errorMessage() }}</span>
-          </div>
+      <main class="mx-auto w-full max-w-md px-4 py-4 lg:py-6">
+        <h1 class="m-0 font-display text-display-lg uppercase md:text-display-xl">Entra a tu club</h1>
+        <p class="m-0 mt-1 text-body-lg text-ink-muted">Para administradores y recepcionistas.</p>
+        @if (clubSlug()) {
+          <p class="k-chip mt-3">Club: {{ clubSlug() }}</p>
         }
 
-        <!-- Club Login Form -->
-        <form (ngSubmit)="onLogin()" class="space-y-4">
-          <div>
-            <label for="email" class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
-              Correo Electrónico
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              [(ngModel)]="email"
-              name="email"
-              placeholder="ejemplo@miclub.com"
-              class="w-full px-4 py-3 rounded-xl bg-slate-50/70 border border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0056FB] focus:ring-1 focus:ring-[#0056FB]/30 text-sm transition-colors font-mono"
-            />
+        <form class="mt-4 lg:mt-5 flex flex-col gap-3 lg:gap-4" (ngSubmit)="onLogin()">
+          @if (errorMessage(); as msg) {
+            <p class="k-alert k-alert--danger m-0" role="alert"><k-icon name="circle-alert" /> <span>{{ msg }}</span></p>
+          }
+          <div class="k-field">
+            <label class="k-label" for="email">Correo</label>
+            <input id="email" name="email" class="k-input" type="email" autocomplete="username" required [(ngModel)]="email" />
           </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label for="password" class="block text-[11px] font-mono uppercase tracking-wider text-slate-500">
-                Contraseña
-              </label>
-              <button
-                type="button"
-                (click)="showPassword.set(!showPassword())"
-                class="text-[10px] font-mono text-slate-400 hover:text-slate-700 uppercase tracking-wider transition-colors"
-              >
-                {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
-              </button>
+          <div class="k-field">
+            <label class="k-label" for="password">Contraseña</label>
+            <div class="k-input flex items-center gap-2 focus-within:outline-3 focus-within:outline-brand-600">
+              <input id="password" name="password" class="min-w-0 flex-1 bg-transparent outline-none" [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password" required [(ngModel)]="password" />
+              <button type="button" class="k-btn k-btn--ghost -mr-3" [attr.aria-pressed]="showPassword()" (click)="showPassword.set(!showPassword())">{{ showPassword() ? 'Ocultar' : 'Mostrar' }}</button>
             </div>
-            <input
-              id="password"
-              [type]="showPassword() ? 'text' : 'password'"
-              required
-              [(ngModel)]="password"
-              name="password"
-              placeholder="••••••••••••"
-              class="w-full px-4 py-3 rounded-xl bg-slate-50/70 border border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0056FB] focus:ring-1 focus:ring-[#0056FB]/30 text-sm transition-colors font-mono"
-            />
           </div>
-
-          <button
-            type="submit"
-            [disabled]="isLoading() || !email || !password"
-            class="w-full py-3.5 px-4 rounded-xl bg-[#0056FB] hover:bg-[#0048d6] disabled:opacity-40 text-white font-medium text-xs font-mono uppercase tracking-wider transition-all shadow-[0_4px_20px_rgba(0,86,251,0.25)] active:scale-[0.98] flex items-center justify-center gap-2 mt-6"
-          >
-            @if (isLoading()) {
-              <span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-              <span>Iniciando sesión...</span>
-            } @else {
-              <span>Ingresar al Panel del Club ➔</span>
-            }
+          <button type="submit" class="k-btn k-btn--primary k-btn--lg" [disabled]="isLoading() || !email || !password">
+            @if (isLoading()) { <k-icon name="refresh" class="animate-spin" /> Entrando… } @else { Entrar }
           </button>
         </form>
 
-        <div class="pt-3 border-t border-slate-100 text-center text-xs font-sans text-slate-500">
-          ¿Eres desarrollador o administrador general de la plataforma?
-          <a
-            routerLink="/auth/login-superadmin"
-            class="text-[#0056FB] font-medium hover:underline block mt-1"
-          >
-            Ir a Consola Superadmin →
-          </a>
-        </div>
-      </div>
+        <p class="mt-4 lg:mt-5 text-body text-ink-muted">¿Olvidaste tu contraseña? Pídele al administrador de tu club o al equipo de Kancha que te ayude a entrar.</p>
+        <p class="m-0 text-body text-ink-muted">¿Buscas reservar una cancha? <a routerLink="/" class="font-semibold text-brand-600 underline">Ir al directorio</a></p>
+      </main>
     </div>
   `
 })
@@ -177,7 +114,7 @@ export class LoginComponent implements OnInit {
           this.errorMessage.set(
             typeof detail === 'string'
               ? detail
-              : 'Credenciales inválidas. Verifica tu correo y contraseña.'
+              : 'El correo o la contraseña no coinciden. Revisa e intenta otra vez.'
           );
         }
       });

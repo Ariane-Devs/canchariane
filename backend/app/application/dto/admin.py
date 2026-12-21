@@ -296,6 +296,8 @@ class ClubSettingsResponse(BaseModel):
     city: str | None = None
     address: str | None = None
     phone: str | None = None
+    name: str | None = None
+    logo_url: str | None = None
     announcement: ClubAnnouncementDTO | None = None
 
 
@@ -309,6 +311,8 @@ class ClubSettingsUpdateRequest(BaseModel):
     city: str | None = None
     address: str | None = None
     phone: str | None = None
+    name: str | None = None
+    logo_url: str | None = None
     announcement: ClubAnnouncementDTO | None = None
 
 
