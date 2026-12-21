@@ -32,7 +32,7 @@ import {
   timeRange,
   toMinutes
 } from '../../../../shared/format';
-import { bookingShareUrl, downloadBookingIcs } from '../../../../shared/booking-share';
+import { bookingShareUrl, addBookingToCalendar, canAddToCalendar } from '../../../../shared/booking-share';
 import { sportCategory, sportCategoryIcon, sportLabel } from '../../../../shared/sports';
 import { IconName } from '../../../../shared/ui/icons';
 import { KIconComponent } from '../../../../shared/ui/k-icon.component';
@@ -105,23 +105,18 @@ const PLURAL_WEEKDAY = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', '
   host: { class: 'block' },
   template: `
     <div class="flex min-h-screen flex-col bg-surface text-ink">
-      <!-- Encabezado de Kancha (escritorio) -->
-      <header class="hidden border-b border-line bg-surface-raised lg:block">
-        <div class="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between px-8">
-          <a routerLink="/" aria-label="Kancha, inicio" class="rounded-md"><k-logo /></a>
-          <nav aria-label="Principal" class="flex items-center gap-2">
-            <a routerLink="/lookup" class="k-btn k-btn--ghost">Consultar reserva</a>
-          </nav>
-        </div>
-      </header>
-
-      <!-- Banda del club -->
-      <div class="bg-brand-600 text-on-brand" [class]="currentStep() === 3 ? 'lg:hidden' : ''">
+      <!-- Banda del club: es la única barra de arriba -->
+      <header class="bg-brand-600 text-on-brand">
         <div class="mx-auto flex w-full max-w-[1280px] items-center gap-3 px-4 py-3 lg:gap-4 lg:px-8 lg:py-6">
-          @if (currentStep() !== 3) {
-            <button type="button" class="k-btn k-btn--ghost k-btn--icon -ml-2 text-on-brand lg:hidden" aria-label="Volver" (click)="back()">
+          @if (cameFromHome()) {
+            @if (currentStep() !== 3) {
+              <button type="button" class="k-btn k-btn--ghost k-btn--icon -ml-2 text-on-brand lg:hidden" aria-label="Volver" (click)="back()">
+                <k-icon name="arrow-left" />
+              </button>
+            }
+            <a routerLink="/" class="k-btn k-btn--ghost k-btn--icon -ml-2 hidden text-on-brand lg:inline-flex" aria-label="Ver todos los clubes">
               <k-icon name="arrow-left" />
-            </button>
+            </a>
           }
           @if (club(); as c) {
             @if (c.logo_url) {
@@ -141,8 +136,14 @@ const PLURAL_WEEKDAY = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', '
           } @else {
             <div class="h-10 flex-1 animate-pulse rounded-md bg-on-brand/20"></div>
           }
+          <nav aria-label="Principal" class="flex shrink-0 items-center gap-2">
+            <a routerLink="/lookup" class="k-btn k-btn--ghost k-btn--icon text-on-brand lg:hidden" aria-label="Consultar reserva">
+              <k-icon name="search" />
+            </a>
+            <a routerLink="/lookup" class="k-btn k-btn--ghost hidden text-on-brand lg:inline-flex">Consultar reserva</a>
+          </nav>
         </div>
-      </div>
+      </header>
 
       <main class="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-44 pt-4 lg:px-8 lg:pb-12 lg:pt-6">
         @if (loadError()) {
@@ -188,9 +189,11 @@ const PLURAL_WEEKDAY = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', '
                   <a [href]="whatsAppShareUrl()" target="_blank" rel="noopener noreferrer" class="k-btn k-btn--primary k-btn--lg whitespace-nowrap">
                     <k-icon name="message" /> Compartir por WhatsApp
                   </a>
+                  @if (calendarAvailable) {
                   <button type="button" class="k-btn k-btn--secondary k-btn--lg whitespace-nowrap" (click)="downloadIcs()">
                     <k-icon name="calendar-plus" /> Guardar en el calendario
                   </button>
+                  }
                 </div>
               }
             </div>
@@ -554,8 +557,10 @@ const PLURAL_WEEKDAY = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', '
         }
       </main>
 
-      <footer class="border-t border-line bg-surface-raised py-4 lg:py-6 text-center text-label text-ink-muted">
+      <footer class="flex flex-col items-center gap-1 border-t border-line bg-surface-raised py-3 lg:py-6 text-center text-label text-ink-muted">
+        <a routerLink="/lookup" class="k-btn k-btn--ghost lg:hidden">Consultar reserva</a>
         <span class="inline-flex items-center gap-2"><k-logo [size]="20" [wordmark]="false" /> Reservas con Kancha</span>
+        <a href="https://arianedevs.com" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center justify-center gap-2 text-label text-ink-muted hover:text-ink">Powered by <img src="/arianedevs-logo.svg" alt="ArianeDEVS" class="h-5 w-auto" /></a>
       </footer>
     </div>
 
@@ -572,6 +577,7 @@ const PLURAL_WEEKDAY = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', '
     }
 
     <ng-template #actionButton let-a>
+      @if (a.submit) {
       <button
         class="k-btn k-btn--primary k-btn--lg shrink-0 max-lg:w-auto lg:w-full"
         [type]="a.submit ? 'submit' : 'button'"
@@ -585,6 +591,7 @@ const PLURAL_WEEKDAY = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', '
           {{ a.button }} <k-icon name="arrow-right" />
         }
       </button>
+      }
     </ng-template>
 
     @if (showExpiredModal()) {
@@ -610,6 +617,9 @@ export class PublicBookingWizardComponent implements OnInit {
   private readonly titleService = inject(Title);
   private readonly metaService = inject(Meta);
   private readonly router = inject(Router);
+
+  /** El botón de volver al inicio solo se ofrece a quien llegó desde el directorio, no a quien abrió el enlace directo. */
+  readonly cameFromHome = signal<boolean>(typeof history !== 'undefined' && history.state?.fromHome === true);
 
   readonly slug = input<string>('club-alpha');
 
@@ -1449,6 +1459,8 @@ export class PublicBookingWizardComponent implements OnInit {
   }
 
   // ---------- Compartir y calendario ----------
+  readonly calendarAvailable = canAddToCalendar();
+
   async copyCode(): Promise<void> {
     const code = this.confirmedBooking()?.code;
     if (!code) return;
@@ -1468,7 +1480,7 @@ export class PublicBookingWizardComponent implements OnInit {
 
   downloadIcs(): void {
     const b = this.confirmedBooking();
-    if (b) downloadBookingIcs(b, this.club()?.name || b.club_name);
+    if (b) addBookingToCalendar(b, this.club()?.name || b.club_name);
   }
 
   formatPlayerFormat(fmt: string): string {

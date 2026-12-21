@@ -43,21 +43,19 @@ const CITIES = ['Pereira', 'Dosquebradas', 'Santa Rosa de Cabal'];
 
       <div class="grid grid-cols-[minmax(0,1fr)] gap-3 lg:gap-4 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
         <section class="flex flex-col gap-3 lg:gap-4 rounded-lg border border-line bg-surface-raised p-3 lg:p-5" aria-label="Datos de la sede">
-          <div class="flex items-center gap-3">
-            @if (logoUrl.trim() && !logoBroken()) {
-              <img [src]="logoUrl.trim()" alt="Logo del club" class="size-16 shrink-0 rounded-md border border-line object-cover" (error)="logoBroken.set(true)" />
-            } @else {
-              <span class="flex size-16 shrink-0 items-center justify-center rounded-md bg-ink text-display-sm font-bold text-surface-raised" aria-hidden="true">{{ initialsOf(name) }}</span>
-            }
-            <p class="m-0 text-label text-ink-muted">Así se ve tu club en el portal de reservas.</p>
-          </div>
           <div class="k-field">
             <label class="k-label" for="ub-nombre">Nombre del club</label>
             <input id="ub-nombre" name="ubNombre" class="k-input" type="text" autocomplete="off" maxlength="120" [(ngModel)]="name" />
           </div>
           <div class="k-field">
             <span class="k-label" id="ub-logo-etq">Logo del club</span>
-            <div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="ub-logo-etq">
+            <div class="flex items-center gap-3">
+              @if (logoUrl.trim() && !logoBroken()) {
+                <img [src]="logoUrl.trim()" alt="Vista previa del logo del club" class="size-24 shrink-0 rounded-lg border border-line bg-surface-raised object-contain p-1" (error)="logoBroken.set(true)" />
+              } @else {
+                <span class="flex size-24 shrink-0 items-center justify-center rounded-lg bg-ink text-display-md font-bold text-surface-raised" aria-hidden="true">{{ initialsOf(name) }}</span>
+              }
+              <div class="flex min-w-0 flex-col items-start gap-2">
               <input #logoFile type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" tabindex="-1" aria-hidden="true" (change)="onLogoPicked($event)" />
               <button type="button" class="k-btn k-btn--secondary" [disabled]="isUploadingLogo()" (click)="logoFile.click()">
                 <k-icon name="upload" [size]="18" />
@@ -68,8 +66,9 @@ const CITIES = ['Pereira', 'Dosquebradas', 'Santa Rosa de Cabal'];
                   <k-icon name="trash" [size]="18" /> Quitar logo
                 </button>
               }
+              </div>
             </div>
-            <span class="k-help">PNG, JPG o WebP, hasta 2 MB. Mejor si es cuadrada. Sin logo se usan las iniciales.</span>
+            <span class="k-help">Así se ve tu club en el portal. PNG, JPG o WebP, hasta 2 MB; mejor si es cuadrada. Sin logo se usan las iniciales.</span>
             @if (logoError()) {
               <span class="k-help text-cancelada-fg" role="alert">{{ logoError() }}</span>
             }

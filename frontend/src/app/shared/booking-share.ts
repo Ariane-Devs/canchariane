@@ -16,6 +16,24 @@ export function bookingShareUrl(b: PublicBookingResponse, clubName: string, time
   return `https://wa.me/?text=${text}`;
 }
 
+/** En iPhone, iPad y Mac no se ofrece la opción de calendario. */
+export function canAddToCalendar(): boolean {
+  return !/iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent);
+}
+
+/** Abre Google Calendar con el evento listo para guardar. */
+export function addBookingToCalendar(b: PublicBookingResponse, clubName: string): void {
+  const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `Reserva ${courtLabel(b.court_name)} (${clubName})`,
+    dates: `${stamp(b.start_time)}/${stamp(b.end_time)}`,
+    details: `Código de reserva: ${b.code}`,
+    location: clubName
+  });
+  window.open(`https://calendar.google.com/calendar/render?${params.toString()}`, '_blank', 'noopener');
+}
+
 /** Descarga la reserva como evento de calendario (.ics). */
 export function downloadBookingIcs(b: PublicBookingResponse, clubName: string): void {
   const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';

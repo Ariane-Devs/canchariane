@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { PublicBookingService } from '../../services/public-booking.service';
 import { PublicBookingResponse } from '../../models/public.models';
-import { bookingShareUrl, downloadBookingIcs } from '../../../../shared/booking-share';
+import { bookingShareUrl, addBookingToCalendar, canAddToCalendar } from '../../../../shared/booking-share';
 import { clockText, courtLabel, durationLabel, formatMoney, isoToLocal, shortDate } from '../../../../shared/format';
 import { KIconComponent } from '../../../../shared/ui/k-icon.component';
 import { KLogoComponent } from '../../../../shared/ui/k-logo.component';
@@ -101,9 +101,11 @@ const CLUB_TIMEZONE = 'America/Bogota';
                 <k-icon name="message" /> Compartir por WhatsApp
               </a>
               @if (b.status === 'confirmed') {
+                @if (calendarAvailable) {
                 <button type="button" class="k-btn k-btn--secondary whitespace-nowrap" (click)="saveToCalendar()">
                   <k-icon name="calendar-plus" /> Guardar en el calendario
                 </button>
+                }
                 <button type="button" class="k-btn k-btn--danger whitespace-nowrap" (click)="showCancelModal.set(true)">Cancelar reserva</button>
               }
             </div>
@@ -113,6 +115,7 @@ const CLUB_TIMEZONE = 'America/Bogota';
 
       <footer class="border-t border-line bg-surface-raised py-4 lg:py-6 text-center text-label text-ink-muted">
         <span class="inline-flex items-center gap-2"><k-logo [size]="20" [wordmark]="false" /> © 2026 Kancha · Pereira, Colombia</span>
+        <a href="https://arianedevs.com" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center justify-center gap-2 text-label text-ink-muted hover:text-ink">Powered by <img src="/arianedevs-logo.svg" alt="ArianeDEVS" class="h-5 w-auto" /></a>
       </footer>
     </div>
 
@@ -216,9 +219,11 @@ export class BookingLookupComponent implements OnInit {
     return b ? bookingShareUrl(b, b.club_name, CLUB_TIMEZONE) : '#';
   }
 
+  readonly calendarAvailable = canAddToCalendar();
+
   saveToCalendar(): void {
     const b = this.booking();
-    if (b) downloadBookingIcs(b, b.club_name);
+    if (b) addBookingToCalendar(b, b.club_name);
   }
 
   statusOf(status: string): KStatus {
