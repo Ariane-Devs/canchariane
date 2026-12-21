@@ -177,6 +177,29 @@ type Shape = { x: number; y: number; w: number; h: number; rotation?: number };
                 }
               </g>
             }
+
+            @if (selectedShape(); as hs) {
+              <g [attr.transform]="rotateAttr(hs)">
+                @for (h of handles; track h.id) {
+                  <g
+                    class="outline-none"
+                    [style.cursor]="h.cursor"
+                    (pointerdown)="startResize($event, hs, h.sx, h.sy)"
+                  >
+                    <circle [attr.cx]="hs.x + h.sx * hs.w" [attr.cy]="hs.y + h.sy * hs.h" r="26" fill="transparent" />
+                    <rect
+                      [attr.x]="hs.x + h.sx * hs.w - 9"
+                      [attr.y]="hs.y + h.sy * hs.h - 9"
+                      width="18"
+                      height="18"
+                      rx="4"
+                      stroke-width="3"
+                      style="fill: var(--surface-raised); stroke: var(--ink)"
+                    />
+                  </g>
+                }
+              </g>
+            }
           </svg>
         </section>
 
@@ -216,7 +239,7 @@ type Shape = { x: number; y: number; w: number; h: number; rotation?: number };
                   @for (r of rotations; track r) { <option [ngValue]="r">{{ r }}°</option> }
                 </select>
               </div>
-              <p class="m-0 text-label text-ink-muted">Arrastra con el mouse o el dedo para mover. Con el teclado, usa las flechas.</p>
+              <p class="m-0 text-label text-ink-muted">Arrastra con el mouse o el dedo para mover y usa las esquinas para cambiar el tamaño. Con el teclado, usa las flechas.</p>
             </div>
           } @else {
             <h2 class="m-0 text-title font-bold">Plano del club</h2>
@@ -290,6 +313,15 @@ export class ClubLayoutEditorComponent implements OnChanges {
   };
 
   private drag: { sel: Selection; shape: Shape; dx: number; dy: number } | null = null;
+  private resize: { shape: Shape; sx: number; sy: number; x: number; y: number; w: number; h: number; rot: number } | null = null;
+
+  readonly handles = [
+    { id: 'nw', sx: 0, sy: 0, cursor: 'nwse-resize' },
+    { id: 'ne', sx: 1, sy: 0, cursor: 'nesw-resize' },
+    { id: 'sw', sx: 0, sy: 1, cursor: 'nesw-resize' },
+    { id: 'se', sx: 1, sy: 1, cursor: 'nwse-resize' }
+  ];
+  private readonly MIN_SIZE = 40;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['initialLayout'] && this.initialLayout) {
@@ -436,7 +468,63 @@ export class ClubLayoutEditorComponent implements OnChanges {
     (ev.currentTarget as Element | null)?.setPointerCapture?.(ev.pointerId);
   }
 
+  startResize(ev: PointerEvent, shape: Shape, sx: number, sy: number): void {
+    ev.stopPropagation();
+    this.resize = { shape, sx, sy, x: shape.x, y: shape.y, w: shape.w, h: shape.h, rot: shape.rotation || 0 };
+    (ev.currentTarget as Element | null)?.setPointerCapture?.(ev.pointerId);
+  }
+
+  private resizeTo(ev: PointerEvent): void {
+    const r = this.resize;
+    const p = this.toPlanPoint(ev);
+    if (!r || !p) return;
+    const rad = (-r.rot * Math.PI) / 180;
+    const cx = r.x + r.w / 2;
+    const cy = r.y + r.h / 2;
+    // Punto del puntero en el marco de la figura (sin rotación).
+    const lx = cx + (p.x - cx) * Math.cos(rad) - (p.y - cy) * Math.sin(rad);
+    const ly = cy + (p.x - cx) * Math.sin(rad) + (p.y - cy) * Math.cos(rad);
+    const snap = (v: number) => Math.round(v / 5) * 5;
+    let left = r.x;
+    let right = r.x + r.w;
+    let top = r.y;
+    let bottom = r.y + r.h;
+    if (r.sx === 1) right = Math.max(left + this.MIN_SIZE, snap(lx));
+    else left = Math.min(right - this.MIN_SIZE, snap(lx));
+    if (r.sy === 1) bottom = Math.max(top + this.MIN_SIZE, snap(ly));
+    else top = Math.min(bottom - this.MIN_SIZE, snap(ly));
+    if (!r.rot) {
+      left = Math.max(0, left);
+      top = Math.max(0, top);
+      right = Math.min(this.layoutData.view_box_w, right);
+      bottom = Math.min(this.layoutData.view_box_h, bottom);
+    }
+    const w = right - left;
+    const h = bottom - top;
+    // La esquina opuesta debe quedarse quieta aunque la figura esté girada.
+    const ox0 = r.sx === 1 ? r.x : r.x + r.w;
+    const oy0 = r.sy === 1 ? r.y : r.y + r.h;
+    const fwd = (r.rot * Math.PI) / 180;
+    const rot = (x: number, y: number, ax: number, ay: number) => ({
+      x: ax + (x - ax) * Math.cos(fwd) - (y - ay) * Math.sin(fwd),
+      y: ay + (x - ax) * Math.sin(fwd) + (y - ay) * Math.cos(fwd)
+    });
+    const before = rot(ox0, oy0, cx, cy);
+    const ox1 = r.sx === 1 ? left : right;
+    const oy1 = r.sy === 1 ? top : bottom;
+    const after = rot(ox1, oy1, left + w / 2, top + h / 2);
+    const s = r.shape;
+    s.w = w;
+    s.h = h;
+    s.x = left + (before.x - after.x);
+    s.y = top + (before.y - after.y);
+  }
+
   onPointerMove(ev: PointerEvent): void {
+    if (this.resize) {
+      this.resizeTo(ev);
+      return;
+    }
     if (!this.drag) return;
     const p = this.toPlanPoint(ev);
     if (!p) return;
@@ -447,6 +535,7 @@ export class ClubLayoutEditorComponent implements OnChanges {
 
   endDrag(): void {
     this.drag = null;
+    this.resize = null;
   }
 
   onBackgroundDown(ev: PointerEvent): void {

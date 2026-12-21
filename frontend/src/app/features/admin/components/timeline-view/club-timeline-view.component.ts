@@ -355,7 +355,7 @@ interface WeekDay {
                   </span>
                   <span class="flex flex-wrap items-center gap-1">
                     @if (e.origin) {
-                      <span class="k-tag bg-brand-50 text-brand-800"><k-icon [name]="e.origin" [size]="16" /> {{ originName(e.booking!) }}</span>
+                      <span class="k-tag shrink-0" [class]="originClass(e.booking!)"><k-icon [name]="e.origin" [size]="14" /> {{ originName(e.booking!) }}</span>
                     }
                     @if (e.statusTag) { <k-status-tag [status]="e.statusTag" /> }
                     @if (e.payTag) { <k-status-tag [status]="e.payTag" /> }
@@ -380,8 +380,8 @@ interface WeekDay {
             <span class="min-w-0 flex-1">
               <span class="flex items-center justify-between gap-2">
                 <span class="k-block__name">{{ e.title }}</span>
-                @if (e.origin && !compact) {
-                  <k-icon [name]="e.origin" [size]="18" class="text-ink-muted" />
+                @if (e.origin) {
+                  <span class="k-tag shrink-0" [class]="originClass(e.booking)"><k-icon [name]="e.origin" [size]="14" /> {{ originName(e.booking) }}</span>
                   <span class="sr-only">{{ e.originLabel }}</span>
                 }
               </span>
@@ -416,7 +416,7 @@ interface WeekDay {
           <span class="flex items-start justify-between gap-2">
             <span class="k-block__name max-lg:text-label"><span class="lg:hidden">{{ shortName(e.title) }}</span><span class="hidden lg:inline">{{ e.title }}</span></span>
             @if (e.origin) {
-              <span class="hidden lg:block"><k-icon [name]="e.origin" [size]="16" class="text-ink-muted" /></span>
+              <span class="k-tag shrink-0" [class]="originClass(e.booking)"><k-icon [name]="e.origin" [size]="14" /> {{ originName(e.booking) }}</span>
               <span class="sr-only">{{ e.originLabel }}</span>
             }
             @if (e.payTag === 'pendiente') {
@@ -781,6 +781,10 @@ export class ClubTimelineViewComponent {
         : Date.parse(b.booking!.created_at || '') - Date.parse(a.booking!.created_at || '') || a.startMs - b.startMs
     );
   });
+
+  originClass(b: AdminBooking): string {
+    return b.origin === 'public' ? 'bg-brand-600 text-on-brand' : 'border border-line-strong bg-surface-raised text-ink';
+  }
 
   originName(b: AdminBooking): string {
     return b.origin === 'public' ? 'Web' : b.origin === 'admin' ? 'Admin' : 'Mostrador';
