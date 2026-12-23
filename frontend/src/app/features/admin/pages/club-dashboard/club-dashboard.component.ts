@@ -158,6 +158,8 @@ export type AdminDashboardTab = 'timeline' | 'courts' | 'layout' | 'hours' | 'an
               (openBlockModal)="openNewBlockModal()"
               (slotClicked)="openSlotBooking($event.courtId, $event.hourStr, $event.dateStr)"
               (selectBooking)="openBookingDetails($event)"
+              (quickPay)="quickPay($event)"
+              (quickStatus)="quickStatus($event.booking, $event.status)"
               (selectBlock)="openBlockDetails($event)"
             >
               <span toolbar-end class="contents"><ng-container *ngTemplateOutlet="bell" /></span>
@@ -1653,6 +1655,37 @@ export class ClubDashboardComponent implements OnInit, OnDestroy {
           this.errorMessage.set(this.extractErrorMessage(err));
         }
       });
+  }
+
+  /** Marca pagada una reserva desde la lista del día, sin abrir el detalle. */
+  quickPay(b: AdminBooking): void {
+    const clubId = this.getActiveClubId();
+    if (!clubId) return;
+    this.errorMessage.set(null);
+    this.adminService.updateBooking(clubId, b.id, { payment_status: 'paid' }).subscribe({
+      next: () => {
+        this.feedbackMessage.set(`Pago de ${b.customer_name} marcado como pagado.`);
+        this.loadBookings(clubId);
+      },
+      error: (err) => this.errorMessage.set(this.extractErrorMessage(err))
+    });
+  }
+
+  /** Confirma asistencia (queda pagada) o inasistencia desde la lista del día. */
+  quickStatus(b: AdminBooking, status: 'completed' | 'no_show'): void {
+    const clubId = this.getActiveClubId();
+    if (!clubId) return;
+    this.errorMessage.set(null);
+    const paymentStatus = status === 'completed' ? 'paid' : undefined;
+    this.adminService.updateBookingStatus(clubId, b.id, status, undefined, paymentStatus).subscribe({
+      next: () => {
+        this.feedbackMessage.set(
+          status === 'completed' ? `${b.customer_name}: asistió y quedó pagada.` : `${b.customer_name}: marcada como no asistió.`
+        );
+        this.loadBookings(clubId);
+      },
+      error: (err) => this.errorMessage.set(this.extractErrorMessage(err))
+    });
   }
 
   togglePaymentStatus(b: AdminBooking | null): void {

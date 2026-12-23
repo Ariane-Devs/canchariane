@@ -163,7 +163,7 @@ interface WeekDay {
       <div class="flex flex-wrap items-center gap-x-4 gap-y-0 rounded-lg border border-line bg-surface-raised px-3 py-1.5 lg:px-4 lg:py-3">
         <p class="m-0 text-label text-ink-muted lg:text-body"><b class="k-num font-display text-display-sm text-ink lg:text-display-md">{{ summary().count }}</b> {{ summary().count === 1 ? 'reserva' : 'reservas' }}{{ isToday() ? ' hoy' : '' }}</p>
         <p class="m-0 text-label text-ink-muted lg:text-body">Por cobrar <b class="k-num font-display text-display-sm text-pendiente-fg lg:text-display-md">{{ money(summary().pending) }}</b></p>
-        <p class="m-0 hidden text-body text-ink-muted sm:block">Cobrado <b class="k-num font-display text-display-md text-pagado-fg">{{ money(summary().paid) }}</b></p>
+        <p class="m-0 text-label text-ink-muted lg:text-body">Cobrado <b class="k-num font-display text-display-sm text-pagado-fg lg:text-display-md">{{ money(summary().paid) }}</b></p>
         @if (summary().held > 0) {
           <p class="m-0 flex items-center gap-2 text-body text-apartada-fg">
             <k-icon name="hourglass" [size]="18" />
@@ -195,6 +195,34 @@ interface WeekDay {
             >{{ opt.badge }} <span class="font-normal">{{ opt.sport }}</span></button>
           }
         </div>
+      }
+
+      @if (viewMode() !== 'week') {
+        <nav class="flex items-stretch gap-1" aria-label="Días de la semana">
+          <button type="button" class="k-btn k-btn--ghost k-btn--icon shrink-0 px-0!" aria-label="Semana anterior" (click)="dayChanged.emit(-7)">
+            <k-icon name="chevron-left" />
+          </button>
+          <div class="grid min-w-0 flex-1 grid-cols-7 gap-1">
+            @for (day of weekDays(); track day.dateStr) {
+              <button
+                type="button"
+                class="flex min-h-14 min-w-0 flex-col items-center justify-center rounded-lg border px-0.5 py-1 text-center"
+                [class]="day.isSelected ? 'border-ink bg-ink text-surface-raised' : day.isToday ? 'border-brand-600 bg-surface-raised text-ink' : 'border-line bg-surface-raised text-ink'"
+                [attr.aria-current]="day.isSelected ? 'date' : null"
+                (click)="dateSelected.emit(day.dateStr)"
+              >
+                <span class="text-label font-semibold">{{ day.label }}</span>
+                <span class="k-num font-display text-display-md leading-none">{{ day.number }}</span>
+                <span class="flex h-4 items-center gap-1 text-caption" [class]="day.isSelected ? 'text-surface-raised/80' : 'text-ink-muted'">
+                  @if (day.isToday) { Hoy } @if (bookingCountOf(day) > 0) { <span class="size-2 rounded-full bg-brand-600" [class]="day.isSelected ? 'bg-surface-raised!' : ''" aria-hidden="true"></span><span class="sr-only">{{ bookingCountOf(day) }} {{ bookingCountOf(day) === 1 ? 'reserva' : 'reservas' }}</span> }
+                </span>
+              </button>
+            }
+          </div>
+          <button type="button" class="k-btn k-btn--ghost k-btn--icon shrink-0 px-0!" aria-label="Semana siguiente" (click)="dayChanged.emit(7)">
+            <k-icon name="chevron-right" />
+          </button>
+        </nav>
       }
 
       @if (isClosedDay()) {
@@ -362,6 +390,17 @@ interface WeekDay {
                   </span>
                   <span class="text-caption text-ink-muted"><span class="k-num">#{{ e.booking!.code }}</span>@if (createdText(e.booking!); as created) { · Creada {{ created }} }</span>
                 </button>
+                @if (e.booking!.status === 'confirmed' || (e.booking!.status === 'completed' && e.booking!.payment_status !== 'paid')) {
+                  <div class="mt-1 flex flex-wrap items-center gap-1">
+                    @if (e.booking!.payment_status !== 'paid') {
+                      <button type="button" class="k-btn k-btn--secondary h-9! min-h-9! gap-1! px-2.5! text-label!" (click)="quickPay.emit(e.booking!)"><k-icon name="circle-check" [size]="18" /> Pagada</button>
+                    }
+                    @if (e.booking!.status === 'confirmed') {
+                      <button type="button" class="k-btn k-btn--secondary h-9! min-h-9! gap-1! px-2.5! text-label!" (click)="quickStatus.emit({ booking: e.booking!, status: 'completed' })"><k-icon name="check-check" [size]="18" /> Asistió</button>
+                      <button type="button" class="k-btn k-btn--secondary h-9! min-h-9! gap-1! px-2.5! text-label!" (click)="quickStatus.emit({ booking: e.booking!, status: 'no_show' })"><k-icon name="circle-slash" [size]="18" /> No asistió</button>
+                    }
+                  </div>
+                }
               </li>
             }
           </ul>
@@ -405,30 +444,36 @@ interface WeekDay {
     <ng-template #gridBlock let-item>
       @let e = item.entry;
       @if (e.kind === 'booking') {
-        <button
-          type="button"
+        <div
           class="k-block absolute inset-x-1 z-10 px-1.5! py-1! shadow-sm lg:inset-x-1.5 lg:px-2.5! lg:py-[7px]!"
           [class]="'k-block--' + e.cls"
           [style.top.px]="item.top"
           [style.height.px]="item.height"
-          (click)="selectBooking.emit(e.booking)"
         >
-          <span class="flex items-start justify-between gap-2">
-            <span class="k-block__name max-lg:text-label"><span class="lg:hidden">{{ shortName(e.title) }}</span><span class="hidden lg:inline">{{ e.title }}</span></span>
+          <button type="button" class="absolute inset-0 rounded-[inherit]" [attr.aria-label]="'Abrir la reserva de ' + e.title" (click)="selectBooking.emit(e.booking)"></button>
+          <span class="pointer-events-none relative flex items-start justify-between gap-2">
+            <span class="k-block__name min-w-0 flex-1 max-lg:text-label max-lg:leading-4! lg:whitespace-normal lg:[overflow-wrap:anywhere]" [title]="e.title">{{ e.title }}</span>
             @if (e.origin) {
-              <span class="k-tag shrink-0" [class]="originClass(e.booking)"><k-icon [name]="e.origin" [size]="14" /> {{ originName(e.booking) }}</span>
+              <span class="k-tag hidden shrink-0 lg:inline-flex" [class]="originClass(e.booking)" [title]="e.originLabel"><k-icon [name]="e.origin" [size]="14" /> {{ originName(e.booking) }}</span>
               <span class="sr-only">{{ e.originLabel }}</span>
             }
+          </span>
+          <span class="pointer-events-none relative flex items-center gap-1 lg:hidden">
+            @if (e.origin) {
+              <span class="k-tag h-5! px-1.5!" [class]="originClass(e.booking)"><k-icon [name]="e.origin" [size]="12" /> {{ originName(e.booking) }}</span>
+            }
             @if (e.payTag === 'pendiente') {
-              <span class="inline-flex shrink-0 items-center rounded-full bg-pendiente-bg p-0.5 text-pendiente-fg lg:hidden" title="Pago pendiente"><k-icon name="clock" [size]="14" /><span class="sr-only">Pago pendiente</span></span>
+              <span class="inline-flex shrink-0 items-center rounded-full bg-pendiente-bg p-0.5 text-pendiente-fg" title="Pago pendiente"><k-icon name="clock" [size]="14" /><span class="sr-only">Pago pendiente</span></span>
             }
           </span>
-          <span class="k-block__meta hidden lg:block">{{ e.meta }}</span>
-          <span class="k-block__tags" [class]="item.compact ? 'lg:hidden' : ''">
-            @if (e.statusTag) { <k-status-tag [status]="e.statusTag" /> }
-            @if (e.payTag) { <span class="hidden lg:contents"><k-status-tag [status]="e.payTag" /></span> }
+          <span class="k-block__meta pointer-events-none relative hidden lg:block">{{ e.meta }}</span>
+          <span class="relative hidden items-center justify-between gap-2 lg:flex" [class]="item.compact ? 'lg:hidden' : ''">
+            <span class="k-block__tags pointer-events-none">
+              @if (e.statusTag) { <k-status-tag [status]="e.statusTag" /> }
+              @if (e.payTag) { <span class="hidden lg:contents"><k-status-tag [status]="e.payTag" /></span> }
+            </span>
           </span>
-        </button>
+        </div>
       } @else {
         <button
           type="button"
@@ -463,6 +508,8 @@ export class ClubTimelineViewComponent {
   readonly openBlockModal = output<void>();
   readonly slotClicked = output<{ courtId: string; hourStr: string; dateStr?: string }>();
   readonly selectBooking = output<AdminBooking>();
+  readonly quickPay = output<AdminBooking>();
+  readonly quickStatus = output<{ booking: AdminBooking; status: 'completed' | 'no_show' }>();
   readonly selectBlock = output<AdminBlock>();
   readonly refreshClicked = output<void>();
 
@@ -781,6 +828,10 @@ export class ClubTimelineViewComponent {
         : Date.parse(b.booking!.created_at || '') - Date.parse(a.booking!.created_at || '') || a.startMs - b.startMs
     );
   });
+
+  bookingCountOf(day: WeekDay): number {
+    return day.entries.filter((e) => e.kind === 'booking' && e.cls !== 'cancelada').length;
+  }
 
   originClass(b: AdminBooking): string {
     return b.origin === 'public' ? 'bg-brand-600 text-on-brand' : 'border border-line-strong bg-surface-raised text-ink';
