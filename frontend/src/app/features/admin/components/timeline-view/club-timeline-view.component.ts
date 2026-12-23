@@ -163,7 +163,7 @@ interface WeekDay {
       <div class="flex flex-wrap items-center gap-x-4 gap-y-0 rounded-lg border border-line bg-surface-raised px-3 py-1.5 lg:px-4 lg:py-3">
         <p class="m-0 text-label text-ink-muted lg:text-body"><b class="k-num font-display text-display-sm text-ink lg:text-display-md">{{ summary().count }}</b> {{ summary().count === 1 ? 'reserva' : 'reservas' }}{{ isToday() ? ' hoy' : '' }}</p>
         <p class="m-0 text-label text-ink-muted lg:text-body">Por cobrar <b class="k-num font-display text-display-sm text-pendiente-fg lg:text-display-md">{{ money(summary().pending) }}</b></p>
-        <p class="m-0 text-label text-ink-muted lg:text-body">Cobrado <b class="k-num font-display text-display-sm text-pagado-fg lg:text-display-md">{{ money(summary().paid) }}</b></p>
+        <p class="m-0 text-label text-ink-muted lg:text-body">Pagado <b class="k-num font-display text-display-sm text-pagado-fg lg:text-display-md">{{ money(summary().paid) }}</b></p>
         @if (summary().held > 0) {
           <p class="m-0 flex items-center gap-2 text-body text-apartada-fg">
             <k-icon name="hourglass" [size]="18" />
